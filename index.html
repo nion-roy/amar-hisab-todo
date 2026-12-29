@@ -29,6 +29,10 @@
       font-family: 'Roboto', 'Noto Sans Bengali', system-ui, sans-serif;
       overscroll-behavior-y: contain;
     }
+    input:focus, select:focus, textarea:focus, button:focus {
+      outline: none !important;
+      box-shadow: none !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24 md:pb-10 antialiased selection:bg-blue-500/30 font-sans">
@@ -112,30 +116,6 @@
       </div>
     </section>
 
-    <!-- Summary Cards (2x2 on Mobile, 4-Column on PC) -->
-    <section class="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
-        <span class="text-[11px] md:text-xs text-slate-400 block">মোট আয় (Income)</span>
-        <strong id="totalIncome" class="text-lg md:text-2xl font-bold text-emerald-400 block mt-0.5 truncate">৳0</strong>
-        <span id="incomeCount" class="text-[11px] md:text-xs text-slate-500">0 টি এন্ট্রি</span>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
-        <span class="text-[11px] md:text-xs text-slate-400 block">মোট খরচ (Expense)</span>
-        <strong id="totalExpense" class="text-lg md:text-2xl font-bold text-rose-400 block mt-0.5 truncate">৳0</strong>
-        <span id="expenseCount" class="text-[11px] md:text-xs text-slate-500">0 টি এন্ট্রি</span>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
-        <span class="text-[11px] md:text-xs text-slate-400 block">নিট সঞ্চয় (Savings)</span>
-        <strong id="netSavings" class="text-lg md:text-2xl font-bold text-sky-400 block mt-0.5 truncate">৳0</strong>
-        <span id="savingsRate" class="text-[11px] md:text-xs text-slate-500">সঞ্চয় হার: 0%</span>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
-        <span class="text-[11px] md:text-xs text-slate-400 block">বাকি কাজ (Todo)</span>
-        <strong id="pendingTasksCount" class="text-lg md:text-2xl font-bold text-amber-400 block mt-0.5">0</strong>
-        <span id="completedTasksMeta" class="text-[11px] md:text-xs text-slate-500">0 টি সম্পন্ন</span>
-      </div>
-    </section>
-
     <!-- Desktop Navigation Tabs (Hidden on Mobile, Visible on PC) -->
     <nav class="hidden md:flex items-center gap-2 border-b border-slate-800 pb-3">
       <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-blue-600 text-white inline-flex items-center gap-2 transition" data-tab="finance"><i data-lucide="wallet" class="w-4 h-4"></i><span>আয়-ব্যয় হিসাব</span></button>
@@ -144,8 +124,59 @@
       <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition" data-tab="breakdown"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>ক্যাটাগরি রিপোর্ট</span></button>
     </nav>
 
-    <!-- Tab 1: Finance (Stacked on Mobile, 5/7 Split on PC) -->
-    <main id="tab-finance" class="tab-panel space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
+    <!-- Skeleton Loader (Shown briefly on tab/filter change) -->
+    <section id="skeletonView" class="hidden space-y-3 animate-pulse">
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-3">
+        <div class="h-20 bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2">
+          <div class="h-3 w-20 bg-slate-800 rounded"></div>
+          <div class="h-6 w-28 bg-slate-800 rounded"></div>
+        </div>
+        <div class="h-20 bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2">
+          <div class="h-3 w-20 bg-slate-800 rounded"></div>
+          <div class="h-6 w-28 bg-slate-800 rounded"></div>
+        </div>
+        <div class="col-span-2 md:col-span-1 h-20 bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2">
+          <div class="h-3 w-20 bg-slate-800 rounded"></div>
+          <div class="h-6 w-28 bg-slate-800 rounded"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4">
+        <div class="md:col-span-5 h-56 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="h-4 w-32 bg-slate-800 rounded"></div>
+          <div class="h-10 bg-slate-800 rounded-xl"></div>
+          <div class="h-10 bg-slate-800 rounded-xl"></div>
+          <div class="h-10 bg-slate-800 rounded-xl"></div>
+        </div>
+        <div class="md:col-span-7 h-56 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="h-4 w-36 bg-slate-800 rounded"></div>
+          <div class="h-12 bg-slate-800 rounded-xl"></div>
+          <div class="h-12 bg-slate-800 rounded-xl"></div>
+          <div class="h-12 bg-slate-800 rounded-xl"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 1: Finance (Only Finance Summary + Form & List) -->
+    <main id="tab-finance" class="tab-panel space-y-3 md:space-y-4">
+      <section class="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মোট আয় (Income)</span>
+          <strong id="totalIncome" class="text-lg md:text-2xl font-bold text-emerald-400 block mt-0.5 truncate">৳0</strong>
+          <span id="incomeCount" class="text-[11px] md:text-xs text-slate-500">0 টি এন্ট্রি</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মোট খরচ (Expense)</span>
+          <strong id="totalExpense" class="text-lg md:text-2xl font-bold text-rose-400 block mt-0.5 truncate">৳0</strong>
+          <span id="expenseCount" class="text-[11px] md:text-xs text-slate-500">0 টি এন্ট্রি</span>
+        </div>
+        <div class="col-span-2 md:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
+          <span class="text-[11px] md:text-xs text-slate-400 block">নিট সঞ্চয় (Savings)</span>
+          <strong id="netSavings" class="text-lg md:text-2xl font-bold text-sky-400 block mt-0.5 truncate">৳0</strong>
+          <span id="savingsRate" class="text-[11px] md:text-xs text-slate-500">সঞ্চয় হার: 0%</span>
+        </div>
+      </section>
+
+      <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
       <section class="md:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
         <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">নতুন আয় / খরচ যোগ করুন</h2>
         <form id="financeForm" class="space-y-2.5 md:space-y-3">
@@ -194,10 +225,27 @@
         </div>
         <div id="txList" class="space-y-2 md:max-h-[480px] md:overflow-y-auto md:pr-1"></div>
       </section>
+      </div>
     </main>
 
-    <!-- Tab 2: Todo List -->
-    <main id="tab-todos" class="tab-panel hidden space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
+    <!-- Tab 2: Todo List (Only Todo Summary + Form & List) -->
+    <main id="tab-todos" class="tab-panel hidden space-y-3 md:space-y-4">
+      <section class="grid grid-cols-3 gap-2 md:gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মোট কাজ</span>
+          <strong id="totalTasksCount" class="text-base md:text-xl font-bold text-slate-100">0</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">বাকি আছে</span>
+          <strong id="pendingTasksCount" class="text-base md:text-xl font-bold text-amber-400">0</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">সম্পন্ন</span>
+          <strong id="completedTasksMeta" class="text-base md:text-xl font-bold text-emerald-400">0</strong>
+        </div>
+      </section>
+
+      <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
       <section class="md:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
         <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">নতুন কাজ (Todo) যোগ করুন</h2>
         <form id="todoForm" class="space-y-2.5 md:space-y-3">
@@ -234,6 +282,7 @@
         </div>
         <div id="todoList" class="space-y-2 md:max-h-[480px] md:overflow-y-auto md:pr-1"></div>
       </section>
+      </div>
     </main>
 
     <!-- Tab 3: Home Meal Tracker -->
@@ -296,16 +345,33 @@
       </div>
     </main>
 
-    <!-- Tab 4: Category Breakdown -->
-    <main id="tab-breakdown" class="tab-panel hidden space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4 items-start">
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
-        <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">খরচের ক্যাটাগরি বিশ্লেষণ</h2>
-        <div id="expenseBreakdown" class="space-y-3"></div>
+    <!-- Tab 4: Category Breakdown (Report Summary + Breakdown) -->
+    <main id="tab-breakdown" class="tab-panel hidden space-y-3 md:space-y-4">
+      <section class="grid grid-cols-3 gap-2 md:gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মোট আয়</span>
+          <strong id="repIncome" class="text-base md:text-xl font-bold text-emerald-400 truncate block">৳0</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মোট খরচ</span>
+          <strong id="repExpense" class="text-base md:text-xl font-bold text-rose-400 truncate block">৳0</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">নিট সঞ্চয়</span>
+          <strong id="repSavings" class="text-base md:text-xl font-bold text-sky-400 truncate block">৳0</strong>
+        </div>
       </section>
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
-        <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">আয়ের ক্যাটাগরি বিশ্লেষণ</h2>
-        <div id="incomeBreakdown" class="space-y-3"></div>
-      </section>
+
+      <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4 items-start">
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+          <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">খরচের ক্যাটাগরি বিশ্লেষণ</h2>
+          <div id="expenseBreakdown" class="space-y-3"></div>
+        </section>
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+          <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">আয়ের ক্যাটাগরি বিশ্লেষণ</h2>
+          <div id="incomeBreakdown" class="space-y-3"></div>
+        </section>
+      </div>
     </main>
   </div>
 
@@ -469,6 +535,7 @@
         { id: "meal", label: "মিল হিসাব (Meal)" },
         { id: "rent", label: "বাসা ভাড়া (Rent)" },
         { id: "bills", label: "বিল / ইউটিলিটি (Bills)" },
+        { id: "vehicle", label: "গাড়ির খরচ (Vehicle / Fuel)" },
         { id: "transport", label: "যাতায়াত (Transport)" },
         { id: "health", label: "স্বাস্থ্য (Health)" },
         { id: "shopping", label: "কেনাকাটা (Shopping)" },
@@ -489,6 +556,8 @@
     let activePin = null;
     let ghConfig = loadGhConfig();
     let currentPeriod = "day";
+    let currentTab = "finance";
+    let skeletonTimer = null;
     let syncTimer = null;
     let lastKnownSha = ghConfig.sha || null;
 
@@ -813,8 +882,14 @@
       document.getElementById("expenseCount").textContent = `${expCount} টি এন্ট্রি`;
       document.getElementById("netSavings").textContent = formatMoney(savings);
       document.getElementById("savingsRate").textContent = `সঞ্চয় হার: ${rate}%`;
+
+      document.getElementById("repIncome").textContent = formatMoney(income);
+      document.getElementById("repExpense").textContent = formatMoney(expense);
+      document.getElementById("repSavings").textContent = formatMoney(savings);
+
+      document.getElementById("totalTasksCount").textContent = periodTodos.length;
       document.getElementById("pendingTasksCount").textContent = pending;
-      document.getElementById("completedTasksMeta").textContent = `${completed} টি সম্পন্ন`;
+      document.getElementById("completedTasksMeta").textContent = completed;
     }
 
     function renderTransactions() {
@@ -1067,6 +1142,18 @@
       select.value = String(currentYear);
     }
 
+    function withSkeleton(callback) {
+      const skel = document.getElementById("skeletonView");
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+      skel.classList.remove("hidden");
+      clearTimeout(skeletonTimer);
+      skeletonTimer = setTimeout(() => {
+        skel.classList.add("hidden");
+        document.getElementById(`tab-${currentTab}`).classList.remove("hidden");
+        if (callback) callback();
+      }, 220);
+    }
+
     function setPeriod(period) {
       currentPeriod = period;
       document.querySelectorAll(".period-tab").forEach((b) => {
@@ -1077,12 +1164,11 @@
       document.getElementById("monthPicker").classList.toggle("hidden", period !== "month");
       document.getElementById("yearPicker").classList.toggle("hidden", period !== "year");
       document.getElementById("rangePicker").classList.toggle("hidden", period !== "range");
-      renderAll();
+      withSkeleton(renderAll);
     }
 
     function switchTab(tabName) {
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
-      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+      currentTab = tabName;
 
       // Update Desktop nav
       document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -1099,6 +1185,8 @@
           ? "nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-blue-400 font-medium"
           : "nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal";
       });
+
+      withSkeleton(renderAll);
     }
 
     function openSettings() {
@@ -1209,7 +1297,7 @@
         btn.addEventListener("click", () => setPeriod(btn.dataset.period));
       });
       ["dayPicker", "monthPicker", "yearPicker", "rangeStart", "rangeEnd"].forEach((id) => {
-        document.getElementById(id).addEventListener("change", renderAll);
+        document.getElementById(id).addEventListener("change", () => withSkeleton(renderAll));
       });
       document.getElementById("todayBtn").addEventListener("click", () => {
         const t = getLocalToday();
@@ -1218,7 +1306,7 @@
         document.getElementById("yearPicker").value = t.slice(0, 4);
         document.getElementById("rangeStart").value = `${t.slice(0, 7)}-01`;
         document.getElementById("rangeEnd").value = t;
-        renderAll();
+        withSkeleton(renderAll);
       });
 
       document.querySelectorAll(".nav-btn, .nav-btn-mobile").forEach((btn) => {
