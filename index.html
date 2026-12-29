@@ -527,6 +527,8 @@
   <script>
     const STORAGE_KEY = "amar_hisab_data_v1";
     const GH_CONFIG_KEY = "amar_hisab_gh_config_v1";
+    const SESSION_KEY = "amar_hisab_session_v1";
+    const SESSION_TTL_MS = 60 * 60 * 1000; // 1 hour
 
     const CATEGORIES = {
       expense: [
@@ -1088,6 +1090,29 @@
       document.getElementById("editTxModal").classList.add("hidden");
     }
 
+    function saveSession(pin) {
+      sessionStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({ pin, expiresAt: Date.now() + SESSION_TTL_MS })
+      );
+    }
+
+    function getValidSessionPin() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        if (!raw) return null;
+        const { pin, expiresAt } = JSON.parse(raw);
+        if (!pin || !expiresAt || Date.now() >= expiresAt) {
+          sessionStorage.removeItem(SESSION_KEY);
+          return null;
+        }
+        return pin;
+      } catch {
+        sessionStorage.removeItem(SESSION_KEY);
+        return null;
+      }
+    }
+
     function showUnlockedUI() {
       document.getElementById("pinLockScreen").classList.add("hidden");
       document.getElementById("appContent").classList.remove("hidden");
@@ -1099,6 +1124,7 @@
 
     function lockPanel() {
       activePin = null;
+      sessionStorage.removeItem(SESSION_KEY);
       state = defaultState();
       renderAll();
       document.getElementById("appContent").classList.add("hidden");
@@ -1203,32 +1229,52 @@
       document.getElementById("settingsModal").classList.add("hidden");
     }
 
-    function init() {
-      document.getElementById("pinForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const pin = document.getElementById("pinInput").value.trim();
-        if (pin.length < 4) return;
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            state = await decryptState(parsed, pin);
-            activePin = pin;
-            if (!parsed.encrypted) await saveLocalState(false);
-          } else {
-            activePin = pin;
-            state = defaultState();
-            await saveLocalState(false);
-          }
-          showUnlockedUI();
-          if (isGhConfigured()) pullFromGitHub(true);
-        } catch {
-          activePin = null;
+    async function unlockWithPin(pin, isAutoRestore = false) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = await decryptState(parsed, pin);
+          activePin = pin;
+          if (!parsed.encrypted) await saveLocalState(false);
+        } else {
+          activePin = pin;
           state = defaultState();
+          await saveLocalState(false);
+        }
+        if (!isAutoRestore) saveSession(pin);
+        showUnlockedUI();
+        if (isGhConfigured()) pullFromGitHub(true);
+      } catch {
+        activePin = null;
+        sessionStorage.removeItem(SESSION_KEY);
+        state = defaultState();
+        if (!isAutoRestore) {
           document.getElementById("pinError").classList.remove("hidden");
           document.getElementById("pinInput").value = "";
           document.getElementById("pinInput").focus();
         }
+      }
+    }
+
+    function init() {
+      const savedPin = getValidSessionPin();
+      if (savedPin) {
+        unlockWithPin(savedPin, true);
+      }
+
+      setInterval(() => {
+        if (activePin && !getValidSessionPin()) {
+          lockPanel();
+          showToast("১ ঘণ্টা পূর্ণ হওয়ায় প্যানেল লক হয়েছে।");
+        }
+      }, 30000);
+
+      document.getElementById("pinForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pin = document.getElementById("pinInput").value.trim();
+        if (pin.length < 4) return;
+        await unlockWithPin(pin, false);
       });
 
       document.getElementById("changePinForm").addEventListener("submit", async (e) => {
@@ -1245,6 +1291,7 @@
           return;
         }
         activePin = newPin;
+        saveSession(newPin);
         await saveLocalState(true);
         document.getElementById("changePinForm").reset();
         closeSettings();
