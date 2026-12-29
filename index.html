@@ -32,7 +32,28 @@
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24 md:pb-10 antialiased selection:bg-blue-500/30 font-sans">
-  <div class="max-w-lg md:max-w-5xl lg:max-w-6xl mx-auto px-3 md:px-6 pt-3 md:pt-5 space-y-3 md:space-y-4">
+  <!-- PIN Lock Screen -->
+  <div id="pinLockScreen" class="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center">
+        <i data-lucide="lock" class="w-7 h-7"></i>
+      </div>
+      <div>
+        <h2 class="text-lg font-bold text-slate-100">প্যানেল লক করা আছে</h2>
+        <p id="pinSubtitle" class="text-xs text-slate-400 mt-1">আনলক করতে আপনার PIN দিন (প্রথমবার হলে নতুন PIN সেট হবে)</p>
+      </div>
+      <form id="pinForm" class="space-y-3">
+        <input type="password" id="pinInput" inputmode="numeric" minlength="4" maxlength="12" placeholder="••••" autocomplete="off" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-center text-xl tracking-[0.4em] text-slate-100 focus:outline-none focus:border-blue-500" required autofocus />
+        <p id="pinError" class="hidden text-xs text-rose-400">ভুল PIN! ডিক্রিপ্ট করা যায়নি।</p>
+        <button type="submit" class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] font-medium text-sm text-white inline-flex items-center justify-center gap-2 transition">
+          <i data-lucide="unlock" class="w-4 h-4"></i><span>আনলক করুন</span>
+        </button>
+      </form>
+      <p class="text-[11px] text-slate-500">AES-256 এনক্রিপ্টেড • কোডে কোনো PIN নেই</p>
+    </div>
+  </div>
+
+  <div id="appContent" class="hidden max-w-lg md:max-w-5xl lg:max-w-6xl mx-auto px-3 md:px-6 pt-3 md:pt-5 space-y-3 md:space-y-4">
 
     <!-- Header (Sticky on Mobile, Clean Topbar on PC) -->
     <header class="sticky md:static top-0 z-30 bg-slate-950/90 backdrop-blur-md py-2 md:py-0 border-b md:border-b-0 border-slate-800/80 flex items-center justify-between gap-3">
@@ -61,6 +82,9 @@
         </button>
         <button id="openSettingsBtn" class="h-9 px-2.5 md:px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center gap-1.5 transition" title="Settings">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Settings</span>
+        </button>
+        <button id="lockBtn" class="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-amber-400 border border-slate-700 inline-flex items-center justify-center transition" title="প্যানেল লক করুন">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     </header>
@@ -354,6 +378,17 @@
       </form>
 
       <hr class="border-slate-800" />
+      <form id="changePinForm" class="space-y-2">
+        <h3 class="text-xs font-bold text-slate-200">PIN পরিবর্তন করুন (Change PIN)</h3>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="password" id="oldPinInput" inputmode="numeric" minlength="4" maxlength="12" placeholder="পুরানো PIN" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-100" required />
+          <input type="password" id="newPinInput" inputmode="numeric" minlength="4" maxlength="12" placeholder="নতুন PIN" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-100" required />
+          <input type="password" id="confirmPinInput" inputmode="numeric" minlength="4" maxlength="12" placeholder="কনফার্ম PIN" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-100" required />
+        </div>
+        <button type="submit" class="w-full h-9 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-medium inline-flex items-center justify-center transition">PIN আপডেট ও রি-এনক্রিপ্ট করুন</button>
+      </form>
+
+      <hr class="border-slate-800" />
       <div class="grid grid-cols-2 gap-2">
         <button id="exportJsonBtn" class="h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center gap-1.5 transition"><i data-lucide="file-down" class="w-3.5 h-3.5"></i><span>Export JSON</span></button>
         <label class="h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
@@ -361,6 +396,62 @@
           <input type="file" id="importJsonInput" accept="application/json" hidden />
         </label>
       </div>
+    </div>
+  </div>
+
+  <!-- Edit / Adjust Transaction Modal -->
+  <div id="editTxModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
+    <div id="editTxBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full md:max-w-md bg-slate-900 border-t md:border border-slate-800 rounded-t-3xl md:rounded-2xl p-4 md:p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">লেনদেন এডিট / অ্যাডজাস্ট</h2>
+        <button id="closeEditTxBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="editTxForm" class="space-y-2.5">
+        <input type="hidden" id="editTxId" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="editTxType" class="text-[11px] text-slate-400 block mb-1">ধরন</label>
+            <select id="editTxType" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required>
+              <option value="expense">খরচ (Expense)</option>
+              <option value="income">আয় (Income)</option>
+            </select>
+          </div>
+          <div>
+            <label for="editTxAmount" class="text-[11px] text-slate-400 block mb-1">মোট টাকা (৳)</label>
+            <input type="number" id="editTxAmount" inputmode="decimal" min="1" step="any" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required />
+          </div>
+        </div>
+
+        <!-- Quick Adjust (+/-) -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+          <span class="text-[11px] text-slate-400 block">কম-বেশি হলে দ্রুত অ্যাডজাস্ট করুন (+/- টাকা):</span>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" class="adjust-btn h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-medium" data-delta="-500">-500</button>
+            <button type="button" class="adjust-btn h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-medium" data-delta="-100">-100</button>
+            <button type="button" class="adjust-btn h-8 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium" data-delta="100">+100</button>
+            <button type="button" class="adjust-btn h-8 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium" data-delta="500">+500</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="editTxCategory" class="text-[11px] text-slate-400 block mb-1">ক্যাটাগরি</label>
+            <select id="editTxCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required></select>
+          </div>
+          <div>
+            <label for="editTxDate" class="text-[11px] text-slate-400 block mb-1">তারিখ</label>
+            <input type="date" id="editTxDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required />
+          </div>
+        </div>
+
+        <div>
+          <label for="editTxNote" class="text-[11px] text-slate-400 block mb-1">বিবরণ (Note)</label>
+          <input type="text" id="editTxNote" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" />
+        </div>
+
+        <button type="submit" class="w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-500 font-medium text-sm text-white inline-flex items-center justify-center transition">পরিবর্তন সেভ করুন</button>
+      </form>
     </div>
   </div>
 
@@ -394,7 +485,8 @@
 
     const MEAL_COST_CATEGORIES = new Set(["bazar", "food", "meal"]);
 
-    let state = loadLocalState();
+    let state = defaultState();
+    let activePin = null;
     let ghConfig = loadGhConfig();
     let currentPeriod = "day";
     let syncTimer = null;
@@ -443,26 +535,76 @@
       };
     }
 
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        return {
-          version: 1,
-          updatedAt: parsed.updatedAt || new Date().toISOString(),
-          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-          todos: Array.isArray(parsed.todos) ? parsed.todos : [],
-          meals: Array.isArray(parsed.meals) ? parsed.meals : [],
-        };
-      } catch {
-        return defaultState();
-      }
+    // --- Web Crypto AES-256-GCM Helpers ---
+    function bytesToBase64(bytes) {
+      let bin = "";
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin);
     }
 
-    function saveLocalState(markDirty = true) {
+    function base64ToBytes(b64) {
+      const bin = atob(b64);
+      return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    }
+
+    async function deriveAesKey(pin, saltBytes) {
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(pin),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptState(dataObj, pin) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(pin, salt);
+      const plaintext = new TextEncoder().encode(JSON.stringify(dataObj));
+      const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
+      return {
+        encrypted: true,
+        v: 2,
+        salt: bytesToBase64(salt),
+        iv: bytesToBase64(iv),
+        ct: bytesToBase64(new Uint8Array(cipherBuf)),
+      };
+    }
+
+    async function decryptState(payload, pin) {
+      if (!payload || !payload.encrypted) return normalizeState(payload);
+      const salt = base64ToBytes(payload.salt);
+      const iv = base64ToBytes(payload.iv);
+      const ct = base64ToBytes(payload.ct);
+      const key = await deriveAesKey(pin, salt);
+      const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+      const jsonStr = new TextDecoder().decode(plainBuf);
+      return normalizeState(JSON.parse(jsonStr));
+    }
+
+    function normalizeState(parsed) {
+      return {
+        version: 1,
+        updatedAt: parsed?.updatedAt || new Date().toISOString(),
+        transactions: Array.isArray(parsed?.transactions) ? parsed.transactions : [],
+        todos: Array.isArray(parsed?.todos) ? parsed.todos : [],
+        meals: Array.isArray(parsed?.meals) ? parsed.meals : [],
+      };
+    }
+
+    async function saveLocalState(markDirty = true) {
+      if (!activePin) return;
       state.updatedAt = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const encryptedPayload = await encryptState(state, activePin);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(encryptedPayload));
       if (markDirty && isGhConfigured()) {
         setSyncBadge("pending", "Unsaved");
         if (ghConfig.autoSync) {
@@ -571,14 +713,17 @@
         saveGhConfig({ ...ghConfig, sha: lastKnownSha });
 
         const decoded = JSON.parse(base64ToUtf8(data.content));
-        state = {
-          version: 1,
-          updatedAt: decoded.updatedAt || new Date().toISOString(),
-          transactions: Array.isArray(decoded.transactions) ? decoded.transactions : [],
-          todos: Array.isArray(decoded.todos) ? decoded.todos : [],
-          meals: Array.isArray(decoded.meals) ? decoded.meals : [],
-        };
-        saveLocalState(false);
+        if (decoded && decoded.encrypted) {
+          if (!activePin) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(decoded));
+            setSyncBadge("pending", "Locked");
+            return;
+          }
+          state = await decryptState(decoded, activePin);
+        } else {
+          state = normalizeState(decoded);
+        }
+        await saveLocalState(false);
         renderAll();
         setSyncBadge("synced", "Synced with Git");
         if (!silent) showToast("GitHub থেকে ডেটা লোড হয়েছে!");
@@ -593,11 +738,16 @@
         if (!silent) openSettings();
         return;
       }
+      if (!activePin) {
+        if (!silent) showToast("আগে প্যানেল আনলক করুন।");
+        return;
+      }
       setSyncBadge("pending", "Syncing...");
       const url = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path}`;
+      const encryptedPayload = await encryptState(state, activePin);
       const body = {
-        message: `Update hisab data (${new Date().toLocaleString()})`,
-        content: utf8ToBase64(JSON.stringify(state, null, 2)),
+        message: `Update encrypted hisab data (${new Date().toLocaleString()})`,
+        content: utf8ToBase64(JSON.stringify(encryptedPayload, null, 2)),
         branch: ghConfig.branch || "main",
       };
       if (lastKnownSha) body.sha = lastKnownSha;
@@ -692,8 +842,9 @@
                 <div class="text-sm font-medium text-slate-100 truncate">${note}</div>
                 <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.date)} • ${escapeHtml(catLabel)}</div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-sm font-bold ${color}">${sign}${formatMoney(t.amount)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-sm font-bold ${color} mr-1">${sign}${formatMoney(t.amount)}</span>
+                <button class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition" onclick="openEditTx('${t.id}')" title="Edit / Adjust"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 inline-flex items-center justify-center transition" onclick="deleteTx('${t.id}')" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>`;
@@ -835,6 +986,52 @@
       renderAll();
     };
 
+    function populateEditCategories(selectedCat = "") {
+      const type = document.getElementById("editTxType").value;
+      const select = document.getElementById("editTxCategory");
+      select.innerHTML = CATEGORIES[type]
+        .map((c) => `<option value="${c.id}">${c.label}</option>`)
+        .join("");
+      if (selectedCat && CATEGORIES[type].some((c) => c.id === selectedCat)) {
+        select.value = selectedCat;
+      }
+    }
+
+    window.openEditTx = function (id) {
+      const tx = state.transactions.find((t) => t.id === id);
+      if (!tx) return;
+      document.getElementById("editTxId").value = tx.id;
+      document.getElementById("editTxType").value = tx.type;
+      document.getElementById("editTxAmount").value = tx.amount;
+      populateEditCategories(tx.category);
+      document.getElementById("editTxDate").value = tx.date;
+      document.getElementById("editTxNote").value = tx.note || "";
+      document.getElementById("editTxModal").classList.remove("hidden");
+    };
+
+    function closeEditTx() {
+      document.getElementById("editTxModal").classList.add("hidden");
+    }
+
+    function showUnlockedUI() {
+      document.getElementById("pinLockScreen").classList.add("hidden");
+      document.getElementById("appContent").classList.remove("hidden");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").classList.add("hidden");
+      populateYearPicker();
+      renderAll();
+    }
+
+    function lockPanel() {
+      activePin = null;
+      state = defaultState();
+      renderAll();
+      document.getElementById("appContent").classList.add("hidden");
+      document.getElementById("pinLockScreen").classList.remove("hidden");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinInput").focus();
+    }
+
     window.toggleTodo = function (id) {
       const item = state.todos.find((t) => t.id === id);
       if (item) { item.done = !item.done; saveLocalState(); renderAll(); }
@@ -919,6 +1116,83 @@
     }
 
     function init() {
+      document.getElementById("pinForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pin = document.getElementById("pinInput").value.trim();
+        if (pin.length < 4) return;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = await decryptState(parsed, pin);
+            activePin = pin;
+            if (!parsed.encrypted) await saveLocalState(false);
+          } else {
+            activePin = pin;
+            state = defaultState();
+            await saveLocalState(false);
+          }
+          showUnlockedUI();
+          if (isGhConfigured()) pullFromGitHub(true);
+        } catch {
+          activePin = null;
+          state = defaultState();
+          document.getElementById("pinError").classList.remove("hidden");
+          document.getElementById("pinInput").value = "";
+          document.getElementById("pinInput").focus();
+        }
+      });
+
+      document.getElementById("changePinForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const oldPin = document.getElementById("oldPinInput").value.trim();
+        const newPin = document.getElementById("newPinInput").value.trim();
+        const confirmPin = document.getElementById("confirmPinInput").value.trim();
+        if (oldPin !== activePin) {
+          showToast("পুরানো PIN মিলছে না!");
+          return;
+        }
+        if (newPin.length < 4 || newPin !== confirmPin) {
+          showToast("নতুন PIN কমপক্ষে ৪ সংখ্যার হতে হবে এবং মিলতে হবে!");
+          return;
+        }
+        activePin = newPin;
+        await saveLocalState(true);
+        document.getElementById("changePinForm").reset();
+        closeSettings();
+        showToast("PIN পরিবর্তন ও ডেটা রি-এনক্রিপ্ট হয়েছে!");
+      });
+
+      document.getElementById("lockBtn").addEventListener("click", lockPanel);
+
+      document.getElementById("editTxType").addEventListener("change", () => populateEditCategories());
+      document.getElementById("closeEditTxBtn").addEventListener("click", closeEditTx);
+      document.getElementById("editTxBackdrop").addEventListener("click", closeEditTx);
+      document.querySelectorAll(".adjust-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const input = document.getElementById("editTxAmount");
+          const current = Number(input.value) || 0;
+          const next = Math.max(1, current + Number(btn.dataset.delta));
+          input.value = next;
+        });
+      });
+      document.getElementById("editTxForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("editTxId").value;
+        const tx = state.transactions.find((t) => t.id === id);
+        if (!tx) return;
+        tx.type = document.getElementById("editTxType").value;
+        tx.amount = Number(document.getElementById("editTxAmount").value);
+        tx.category = document.getElementById("editTxCategory").value;
+        tx.date = document.getElementById("editTxDate").value;
+        tx.note = document.getElementById("editTxNote").value.trim();
+        saveLocalState();
+        populateYearPicker();
+        renderAll();
+        closeEditTx();
+        showToast("লেনদেন আপডেট করা হয়েছে!");
+      });
+
       const today = getLocalToday();
       document.getElementById("dayPicker").value = today;
       document.getElementById("monthPicker").value = today.slice(0, 7);
