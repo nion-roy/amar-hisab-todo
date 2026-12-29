@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>আমার হিসাব ও Todo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Roboto', 'Noto Sans Bengali', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Roboto', 'Noto Sans Bengali', system-ui, sans-serif;
+      overscroll-behavior-y: contain;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-24 md:pb-10 antialiased selection:bg-blue-500/30 font-sans">
+  <div class="max-w-lg md:max-w-5xl lg:max-w-6xl mx-auto px-3 md:px-6 pt-3 md:pt-5 space-y-3 md:space-y-4">
+
+    <!-- Header (Sticky on Mobile, Clean Topbar on PC) -->
+    <header class="sticky md:static top-0 z-30 bg-slate-950/90 backdrop-blur-md py-2 md:py-0 border-b md:border-b-0 border-slate-800/80 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 md:gap-3 min-w-0">
+        <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+          <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base md:text-xl font-bold leading-tight truncate">আমার হিসাব ও Todo</h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span class="hidden md:inline text-xs text-slate-400">আয়-ব্যয় • প্রতিদিনের কাজ • বাসার মিল •</span>
+            <button id="syncStatusBtn" class="inline-flex items-center gap-1.5 text-[11px] md:text-xs text-slate-400 hover:text-slate-200 transition">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span id="syncStatusText">Local Only</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
+        <button id="pullBtn" class="h-9 px-2.5 md:px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center gap-1.5 transition" title="GitHub থেকে আনুন">
+          <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Pull</span>
+        </button>
+        <button id="pushBtn" class="h-9 px-3 md:px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-xs font-medium text-white shadow-sm inline-flex items-center justify-center gap-1.5 transition" title="GitHub-এ সেভ করুন">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sync</span>
+        </button>
+        <button id="openSettingsBtn" class="h-9 px-2.5 md:px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center gap-1.5 transition" title="Settings">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Period Filter (Stacked on Mobile, Single Row on PC) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 md:p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+      <div class="grid grid-cols-5 md:flex gap-1 bg-slate-950 p-1 rounded-xl">
+        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center bg-blue-600 text-white" data-period="day">দৈনিক</button>
+        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="month">মাসিক</button>
+        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="year">বাৎসরিক</button>
+        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="range">Between</button>
+        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="all">সর্বমোট</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="date" id="dayPicker" class="h-10 flex-1 md:w-44 bg-slate-950 border border-slate-800 rounded-xl px-3 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
+        <input type="month" id="monthPicker" class="hidden h-10 flex-1 md:w-44 bg-slate-950 border border-slate-800 rounded-xl px-3 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
+        <select id="yearPicker" class="hidden h-10 flex-1 md:w-36 bg-slate-950 border border-slate-800 rounded-xl px-3 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500"></select>
+        <div id="rangePicker" class="hidden flex-1 flex items-center gap-1.5">
+          <input type="date" id="rangeStart" class="h-10 w-full md:w-36 bg-slate-950 border border-slate-800 rounded-xl px-2.5 text-sm text-slate-100 focus:outline-none focus:border-blue-500" title="শুরুর তারিখ" />
+          <span class="text-xs text-slate-400 shrink-0">to</span>
+          <input type="date" id="rangeEnd" class="h-10 w-full md:w-36 bg-slate-950 border border-slate-800 rounded-xl px-2.5 text-sm text-slate-100 focus:outline-none focus:border-blue-500" title="শেষের তারিখ" />
+        </div>
+        <button id="todayBtn" class="h-10 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center shrink-0 transition">আজ</button>
+      </div>
+    </section>
+
+    <!-- Summary Cards (2x2 on Mobile, 4-Column on PC) -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
+        <span class="text-[11px] md:text-xs text-slate-400 block">মোট আয় (Income)</span>
+        <strong id="totalIncome" class="text-lg md:text-2xl font-bold text-emerald-400 block mt-0.5 truncate">৳0</strong>
+        <span id="incomeCount" class="text-[11px] md:text-xs text-slate-500">0 টি এন্ট্রি</span>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
+        <span class="text-[11px] md:text-xs text-slate-400 block">মোট খরচ (Expense)</span>
+        <strong id="totalExpense" class="text-lg md:text-2xl font-bold text-rose-400 block mt-0.5 truncate">৳0</strong>
+        <span id="expenseCount" class="text-[11px] md:text-xs text-slate-500">0 টি এন্ট্রি</span>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
+        <span class="text-[11px] md:text-xs text-slate-400 block">নিট সঞ্চয় (Savings)</span>
+        <strong id="netSavings" class="text-lg md:text-2xl font-bold text-sky-400 block mt-0.5 truncate">৳0</strong>
+        <span id="savingsRate" class="text-[11px] md:text-xs text-slate-500">সঞ্চয় হার: 0%</span>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
+        <span class="text-[11px] md:text-xs text-slate-400 block">বাকি কাজ (Todo)</span>
+        <strong id="pendingTasksCount" class="text-lg md:text-2xl font-bold text-amber-400 block mt-0.5">0</strong>
+        <span id="completedTasksMeta" class="text-[11px] md:text-xs text-slate-500">0 টি সম্পন্ন</span>
+      </div>
+    </section>
+
+    <!-- Desktop Navigation Tabs (Hidden on Mobile, Visible on PC) -->
+    <nav class="hidden md:flex items-center gap-2 border-b border-slate-800 pb-3">
+      <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-blue-600 text-white inline-flex items-center gap-2 transition" data-tab="finance"><i data-lucide="wallet" class="w-4 h-4"></i><span>আয়-ব্যয় হিসাব</span></button>
+      <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition" data-tab="todos"><i data-lucide="check-square" class="w-4 h-4"></i><span>প্রতিদিনের Todo</span></button>
+      <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition" data-tab="meals"><i data-lucide="utensils" class="w-4 h-4"></i><span>বাসার মিল হিসাব</span></button>
+      <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition" data-tab="breakdown"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>ক্যাটাগরি রিপোর্ট</span></button>
+    </nav>
+
+    <!-- Tab 1: Finance (Stacked on Mobile, 5/7 Split on PC) -->
+    <main id="tab-finance" class="tab-panel space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
+      <section class="md:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+        <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">নতুন আয় / খরচ যোগ করুন</h2>
+        <form id="financeForm" class="space-y-2.5 md:space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="txType" class="text-[11px] md:text-xs text-slate-400 block mb-1">ধরন</label>
+              <select id="txType" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required>
+                <option value="expense">খরচ (Expense)</option>
+                <option value="income">আয় (Income)</option>
+              </select>
+            </div>
+            <div>
+              <label for="txAmount" class="text-[11px] md:text-xs text-slate-400 block mb-1">টাকা (৳)</label>
+              <input type="number" id="txAmount" inputmode="decimal" placeholder="2000" min="1" step="any" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="txCategory" class="text-[11px] md:text-xs text-slate-400 block mb-1">ক্যাটাগরি</label>
+              <select id="txCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required></select>
+            </div>
+            <div>
+              <label for="txDate" class="text-[11px] md:text-xs text-slate-400 block mb-1">তারিখ</label>
+              <input type="date" id="txDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="txNote" class="text-[11px] md:text-xs text-slate-400 block mb-1">বিবরণ (Note)</label>
+            <input type="text" id="txNote" placeholder="যেমন: আজকের বাজার / বাসা ভাড়া / বেতন" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] font-medium text-sm text-white transition">হিসাব যোগ করুন</button>
+        </form>
+      </section>
+
+      <section class="md:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm md:text-base font-bold text-slate-200">লেনদেনের তালিকা</h2>
+          <select id="txFilterType" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+            <option value="all">সব (All)</option>
+            <option value="income">শুধু আয়</option>
+            <option value="expense">শুধু খরচ</option>
+          </select>
+        </div>
+        <div id="txList" class="space-y-2 md:max-h-[480px] md:overflow-y-auto md:pr-1"></div>
+      </section>
+    </main>
+
+    <!-- Tab 2: Todo List -->
+    <main id="tab-todos" class="tab-panel hidden space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
+      <section class="md:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+        <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">নতুন কাজ (Todo) যোগ করুন</h2>
+        <form id="todoForm" class="space-y-2.5 md:space-y-3">
+          <div>
+            <label for="todoTitle" class="text-[11px] md:text-xs text-slate-400 block mb-1">কাজের নাম</label>
+            <input type="text" id="todoTitle" placeholder="যেমন: বাজার করা, বিদ্যুৎ বিল দেওয়া" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="todoDate" class="text-[11px] md:text-xs text-slate-400 block mb-1">তারিখ</label>
+              <input type="date" id="todoDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
+            </div>
+            <div>
+              <label for="todoPriority" class="text-[11px] md:text-xs text-slate-400 block mb-1">গুরুত্ব</label>
+              <select id="todoPriority" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500">
+                <option value="medium">সাধারণ</option>
+                <option value="high">জরুরি</option>
+                <option value="low">কম জরুরি</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] font-medium text-sm text-white transition">Todo যোগ করুন</button>
+        </form>
+      </section>
+
+      <section class="md:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm md:text-base font-bold text-slate-200">কাজের তালিকা</h2>
+          <select id="todoFilter" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+            <option value="all">সব কাজ</option>
+            <option value="pending">বাকি আছে</option>
+            <option value="completed">সম্পন্ন</option>
+          </select>
+        </div>
+        <div id="todoList" class="space-y-2 md:max-h-[480px] md:overflow-y-auto md:pr-1"></div>
+      </section>
+    </main>
+
+    <!-- Tab 3: Home Meal Tracker -->
+    <main id="tab-meals" class="tab-panel hidden space-y-3 md:space-y-4">
+      <div class="grid grid-cols-3 gap-2 md:gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মোট মিল</span>
+          <strong id="totalMealsCount" class="text-base md:text-xl font-bold text-emerald-400">0</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">বাজার খরচ</span>
+          <strong id="mealBazarCost" class="text-base md:text-xl font-bold text-rose-400">৳0</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মিল রেট</span>
+          <strong id="mealRate" class="text-base md:text-xl font-bold text-sky-400">৳0</strong>
+        </div>
+      </div>
+
+      <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
+        <section class="md:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+          <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">মিল এন্ট্রি দিন</h2>
+          <form id="mealForm" class="space-y-2.5 md:space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="mealMember" class="text-[11px] md:text-xs text-slate-400 block mb-1">সদস্য</label>
+                <input type="text" id="mealMember" value="আমি" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
+              </div>
+              <div>
+                <label for="mealDate" class="text-[11px] md:text-xs text-slate-400 block mb-1">তারিখ</label>
+                <input type="date" id="mealDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="mealBreakfast" class="text-[11px] md:text-xs text-slate-400 block mb-1">সকাল</label>
+                <input type="number" id="mealBreakfast" inputmode="decimal" value="0" min="0" step="0.5" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label for="mealLunch" class="text-[11px] md:text-xs text-slate-400 block mb-1">দুপুর</label>
+                <input type="number" id="mealLunch" inputmode="decimal" value="1" min="0" step="0.5" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label for="mealDinner" class="text-[11px] md:text-xs text-slate-400 block mb-1">রাত</label>
+                <input type="number" id="mealDinner" inputmode="decimal" value="1" min="0" step="0.5" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
+              </div>
+            </div>
+
+            <p class="text-[11px] md:text-xs text-slate-400 leading-relaxed">টিপস: "হিসাব" ট্যাবে <strong>বাজার</strong>, <strong>খাবার</strong> বা <strong>মিল হিসাব</strong> ক্যাটাগরিতে খরচ যোগ করলে মিল রেট অটো হিসাব হবে।</p>
+            <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] font-medium text-sm text-white transition">মিল সেভ করুন</button>
+          </form>
+        </section>
+
+        <section class="md:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5 space-y-3">
+          <h2 class="text-sm md:text-base font-bold text-slate-200">মিলের তালিকা ও হিসাব</h2>
+          <div id="mealMemberSummary" class="flex flex-wrap gap-2"></div>
+          <div id="mealList" class="space-y-2 md:max-h-[420px] md:overflow-y-auto md:pr-1"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Tab 4: Category Breakdown -->
+    <main id="tab-breakdown" class="tab-panel hidden space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4 items-start">
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+        <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">খরচের ক্যাটাগরি বিশ্লেষণ</h2>
+        <div id="expenseBreakdown" class="space-y-3"></div>
+      </section>
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+        <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">আয়ের ক্যাটাগরি বিশ্লেষণ</h2>
+        <div id="incomeBreakdown" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (Visible only on Mobile < 768px) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800">
+    <div class="max-w-lg mx-auto grid grid-cols-4">
+      <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-blue-400 font-medium" data-tab="finance">
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+        <span class="text-[11px]">হিসাব</span>
+      </button>
+      <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal" data-tab="todos">
+        <i data-lucide="check-square" class="w-5 h-5"></i>
+        <span class="text-[11px]">Todo</span>
+      </button>
+      <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal" data-tab="meals">
+        <i data-lucide="utensils" class="w-5 h-5"></i>
+        <span class="text-[11px]">মিল</span>
+      </button>
+      <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal" data-tab="breakdown">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span class="text-[11px]">রিপোর্ট</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- GitHub Settings & Backup Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
+    <div id="modalBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full md:max-w-md bg-slate-900 border-t md:border border-slate-800 rounded-t-3xl md:rounded-2xl p-4 md:p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">GitHub JSON Sync সেটিংস</h2>
+        <button id="closeSettingsBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="text-xs text-slate-400">আপনার টোকেন শুধু ফোনের/ব্রাউজারের <code class="text-slate-200">localStorage</code>-এ থাকবে, কখনো কোডে যাবে না।</p>
+
+      <form id="settingsForm" class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="ghOwner" class="text-[11px] text-slate-400 block mb-1">GitHub Username</label>
+            <input type="text" id="ghOwner" placeholder="nionroy" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required />
+          </div>
+          <div>
+            <label for="ghRepo" class="text-[11px] text-slate-400 block mb-1">Repo Name (Private)</label>
+            <input type="text" id="ghRepo" placeholder="my-hisab-data" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="ghBranch" class="text-[11px] text-slate-400 block mb-1">Branch</label>
+            <input type="text" id="ghBranch" value="main" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required />
+          </div>
+          <div>
+            <label for="ghPath" class="text-[11px] text-slate-400 block mb-1">JSON File Path</label>
+            <input type="text" id="ghPath" value="data.json" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required />
+          </div>
+        </div>
+        <div>
+          <label for="ghToken" class="text-[11px] text-slate-400 block mb-1">Fine-grained Token (Contents: Read &amp; Write)</label>
+          <input type="password" id="ghToken" placeholder="github_pat_..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" required />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 py-1 cursor-pointer">
+          <input type="checkbox" id="ghAutoSync" class="w-4 h-4 rounded" checked />
+          <span>পরিবর্তন করলে অটো GitHub-এ সেভ হবে (Auto-sync)</span>
+        </label>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="submit" class="h-10 flex-1 rounded-xl bg-blue-600 hover:bg-blue-500 font-medium text-sm text-white inline-flex items-center justify-center transition">সেভ ও কানেক্ট করুন</button>
+          <button type="button" id="clearGhBtn" class="h-10 px-3.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-medium inline-flex items-center justify-center transition">Disconnect</button>
+        </div>
+      </form>
+
+      <hr class="border-slate-800" />
+      <div class="grid grid-cols-2 gap-2">
+        <button id="exportJsonBtn" class="h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center gap-1.5 transition"><i data-lucide="file-down" class="w-3.5 h-3.5"></i><span>Export JSON</span></button>
+        <label class="h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
+          <i data-lucide="file-up" class="w-3.5 h-3.5"></i><span>Import JSON</span>
+          <input type="file" id="importJsonInput" accept="application/json" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-blue-500/50 text-slate-100 px-4 py-2 rounded-full text-xs font-medium shadow-xl whitespace-nowrap"></div>
+
+  <script>
+    const STORAGE_KEY = "amar_hisab_data_v1";
+    const GH_CONFIG_KEY = "amar_hisab_gh_config_v1";
+
+    const CATEGORIES = {
+      expense: [
+        { id: "bazar", label: "বাজার (Bazar)" },
+        { id: "food", label: "খাবার (Food)" },
+        { id: "meal", label: "মিল হিসাব (Meal)" },
+        { id: "rent", label: "বাসা ভাড়া (Rent)" },
+        { id: "bills", label: "বিল / ইউটিলিটি (Bills)" },
+        { id: "transport", label: "যাতায়াত (Transport)" },
+        { id: "health", label: "স্বাস্থ্য (Health)" },
+        { id: "shopping", label: "কেনাকাটা (Shopping)" },
+        { id: "other_exp", label: "অন্যান্য খরচ (Other)" },
+      ],
+      income: [
+        { id: "salary", label: "বেতন (Salary)" },
+        { id: "freelance", label: "ফ্রিল্যান্স / কাজ (Freelance)" },
+        { id: "business", label: "ব্যবসা (Business)" },
+        { id: "bonus", label: "বোনাস / উপহার (Bonus)" },
+        { id: "other_inc", label: "অন্যান্য আয় (Other)" },
+      ],
+    };
+
+    const MEAL_COST_CATEGORIES = new Set(["bazar", "food", "meal"]);
+
+    let state = loadLocalState();
+    let ghConfig = loadGhConfig();
+    let currentPeriod = "day";
+    let syncTimer = null;
+    let lastKnownSha = ghConfig.sha || null;
+
+    function getLocalToday() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function getSelectedAnchor() {
+      const today = getLocalToday();
+      if (currentPeriod === "day") return document.getElementById("dayPicker").value || today;
+      if (currentPeriod === "month") return document.getElementById("monthPicker").value || today.slice(0, 7);
+      if (currentPeriod === "year") return document.getElementById("yearPicker").value || today.slice(0, 4);
+      return "";
+    }
+
+    function matchesPeriod(dateStr) {
+      if (!dateStr) return false;
+      if (currentPeriod === "all") return true;
+      if (currentPeriod === "range") {
+        const start = document.getElementById("rangeStart").value;
+        const end = document.getElementById("rangeEnd").value;
+        if (start && dateStr < start) return false;
+        if (end && dateStr > end) return false;
+        return true;
+      }
+      const anchor = getSelectedAnchor();
+      if (currentPeriod === "day") return dateStr === anchor;
+      if (currentPeriod === "month") return dateStr.startsWith(anchor);
+      if (currentPeriod === "year") return dateStr.startsWith(anchor);
+      return true;
+    }
+
+    function defaultState() {
+      return {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        transactions: [],
+        todos: [],
+        meals: [],
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          version: 1,
+          updatedAt: parsed.updatedAt || new Date().toISOString(),
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          todos: Array.isArray(parsed.todos) ? parsed.todos : [],
+          meals: Array.isArray(parsed.meals) ? parsed.meals : [],
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveLocalState(markDirty = true) {
+      state.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (markDirty && isGhConfigured()) {
+        setSyncBadge("pending", "Unsaved");
+        if (ghConfig.autoSync) {
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(() => pushToGitHub(true), 2000);
+        }
+      }
+    }
+
+    function loadGhConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(GH_CONFIG_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveGhConfig(cfg) {
+      ghConfig = cfg;
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(cfg));
+    }
+
+    function isGhConfigured() {
+      return Boolean(ghConfig.owner && ghConfig.repo && ghConfig.path && ghConfig.token);
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    function formatMoney(num) {
+      const n = Number(num) || 0;
+      return "৳" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getCategoryLabel(type, id) {
+      const list = CATEGORIES[type] || [];
+      return list.find((c) => c.id === id)?.label || id;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function setSyncBadge(status, text) {
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncStatusText");
+      const colorMap = {
+        local: "bg-slate-500",
+        synced: "bg-emerald-400",
+        pending: "bg-amber-400",
+        error: "bg-rose-500",
+      };
+      dot.className = `w-2 h-2 rounded-full ${colorMap[status] || "bg-slate-500"}`;
+      txt.textContent = text;
+    }
+
+    async function pullFromGitHub(silent = false) {
+      if (!isGhConfigured()) {
+        if (!silent) openSettings();
+        return;
+      }
+      setSyncBadge("pending", "Pulling...");
+      const url = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path}?ref=${encodeURIComponent(ghConfig.branch || "main")}`;
+      try {
+        const res = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${ghConfig.token}`,
+            Accept: "application/vnd.github+json",
+          },
+          cache: "no-store",
+        });
+
+        if (res.status === 404) {
+          lastKnownSha = null;
+          setSyncBadge("pending", "New File");
+          if (!silent) showToast("GitHub-এ ফাইলটি এখনো নেই। Sync চাপুন।");
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        lastKnownSha = data.sha;
+        saveGhConfig({ ...ghConfig, sha: lastKnownSha });
+
+        const decoded = JSON.parse(base64ToUtf8(data.content));
+        state = {
+          version: 1,
+          updatedAt: decoded.updatedAt || new Date().toISOString(),
+          transactions: Array.isArray(decoded.transactions) ? decoded.transactions : [],
+          todos: Array.isArray(decoded.todos) ? decoded.todos : [],
+          meals: Array.isArray(decoded.meals) ? decoded.meals : [],
+        };
+        saveLocalState(false);
+        renderAll();
+        setSyncBadge("synced", "Synced with Git");
+        if (!silent) showToast("GitHub থেকে ডেটা লোড হয়েছে!");
+      } catch (err) {
+        setSyncBadge("error", "Pull Failed");
+        if (!silent) showToast(`Pull ব্যর্থ: ${err.message}`);
+      }
+    }
+
+    async function pushToGitHub(silent = false) {
+      if (!isGhConfigured()) {
+        if (!silent) openSettings();
+        return;
+      }
+      setSyncBadge("pending", "Syncing...");
+      const url = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path}`;
+      const body = {
+        message: `Update hisab data (${new Date().toLocaleString()})`,
+        content: utf8ToBase64(JSON.stringify(state, null, 2)),
+        branch: ghConfig.branch || "main",
+      };
+      if (lastKnownSha) body.sha = lastKnownSha;
+
+      try {
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${ghConfig.token}`,
+            Accept: "application/vnd.github+json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+
+        if (res.status === 409) {
+          setSyncBadge("error", "Conflict! Pull");
+          showToast("অন্য ডিভাইস থেকে আপডেট হয়েছে! আগে ⬇ Pull চাপুন।");
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const result = await res.json();
+        lastKnownSha = result.content?.sha || null;
+        saveGhConfig({ ...ghConfig, sha: lastKnownSha });
+        setSyncBadge("synced", "Synced with Git");
+        if (!silent) showToast("GitHub-এ সেভ হয়েছে!");
+      } catch (err) {
+        setSyncBadge("error", "Sync Failed");
+        if (!silent) showToast(`Sync ব্যর্থ: ${err.message}`);
+      }
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderTransactions();
+      renderTodos();
+      renderMeals();
+      renderBreakdown();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSummary() {
+      const periodTx = state.transactions.filter((t) => matchesPeriod(t.date));
+      let income = 0, expense = 0, incCount = 0, expCount = 0;
+
+      periodTx.forEach((t) => {
+        const amt = Number(t.amount) || 0;
+        if (t.type === "income") { income += amt; incCount++; }
+        else { expense += amt; expCount++; }
+      });
+
+      const savings = income - expense;
+      const rate = income > 0 ? Math.round((savings / income) * 100) : 0;
+
+      const periodTodos = state.todos.filter((t) => matchesPeriod(t.date));
+      const pending = periodTodos.filter((t) => !t.done).length;
+      const completed = periodTodos.filter((t) => t.done).length;
+
+      document.getElementById("totalIncome").textContent = formatMoney(income);
+      document.getElementById("incomeCount").textContent = `${incCount} টি এন্ট্রি`;
+      document.getElementById("totalExpense").textContent = formatMoney(expense);
+      document.getElementById("expenseCount").textContent = `${expCount} টি এন্ট্রি`;
+      document.getElementById("netSavings").textContent = formatMoney(savings);
+      document.getElementById("savingsRate").textContent = `সঞ্চয় হার: ${rate}%`;
+      document.getElementById("pendingTasksCount").textContent = pending;
+      document.getElementById("completedTasksMeta").textContent = `${completed} টি সম্পন্ন`;
+    }
+
+    function renderTransactions() {
+      const filterType = document.getElementById("txFilterType").value;
+      const container = document.getElementById("txList");
+      const items = state.transactions
+        .filter((t) => matchesPeriod(t.date))
+        .filter((t) => filterType === "all" || t.type === filterType)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+
+      if (!items.length) {
+        container.innerHTML = `<div class="text-center text-slate-500 py-8 text-xs">এই সময়ে কোনো আয় বা খরচের হিসাব নেই।</div>`;
+        return;
+      }
+
+      container.innerHTML = items
+        .map((t) => {
+          const catLabel = getCategoryLabel(t.type, t.category);
+          const sign = t.type === "income" ? "+" : "-";
+          const color = t.type === "income" ? "text-emerald-400" : "text-rose-400";
+          const note = t.note ? escapeHtml(t.note) : catLabel;
+          return `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-slate-100 truncate">${note}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.date)} • ${escapeHtml(catLabel)}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold ${color}">${sign}${formatMoney(t.amount)}</span>
+                <button class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 inline-flex items-center justify-center transition" onclick="deleteTx('${t.id}')" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    function renderTodos() {
+      const filter = document.getElementById("todoFilter").value;
+      const container = document.getElementById("todoList");
+      const items = state.todos
+        .filter((t) => matchesPeriod(t.date))
+        .filter((t) => filter === "all" || (filter === "pending" ? !t.done : t.done))
+        .sort((a, b) => Number(a.done) - Number(b.done) || b.date.localeCompare(a.date));
+
+      if (!items.length) {
+        container.innerHTML = `<div class="text-center text-slate-500 py-8 text-xs">এই সময়ে কোনো Todo নেই।</div>`;
+        return;
+      }
+
+      const badgeStyle = {
+        high: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+        medium: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        low: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+      };
+
+      container.innerHTML = items
+        .map((t) => `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+              <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTodo('${t.id}')" class="w-5 h-5 rounded accent-blue-600 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-sm font-medium truncate ${t.done ? "line-through text-slate-500" : "text-slate-100"}">${escapeHtml(t.title)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(t.date)}</div>
+              </div>
+            </label>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[10px] px-2 py-0.5 rounded-full border ${badgeStyle[t.priority] || badgeStyle.medium}">${escapeHtml(t.priority)}</span>
+              <button class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 inline-flex items-center justify-center transition" onclick="deleteTodo('${t.id}')" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>`)
+        .join("");
+    }
+
+    function renderMeals() {
+      const periodMeals = state.meals
+        .filter((m) => matchesPeriod(m.date))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const totalMeals = periodMeals.reduce(
+        (sum, m) => sum + (Number(m.breakfast) || 0) + (Number(m.lunch) || 0) + (Number(m.dinner) || 0),
+        0
+      );
+
+      const bazarCost = state.transactions
+        .filter((t) => matchesPeriod(t.date) && t.type === "expense" && MEAL_COST_CATEGORIES.has(t.category))
+        .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+
+      const rate = totalMeals > 0 ? bazarCost / totalMeals : 0;
+
+      document.getElementById("totalMealsCount").textContent = totalMeals;
+      document.getElementById("mealBazarCost").textContent = formatMoney(bazarCost);
+      document.getElementById("mealRate").textContent = formatMoney(rate);
+
+      const memberMap = {};
+      periodMeals.forEach((m) => {
+        const name = m.member || "আমি";
+        const count = (Number(m.breakfast) || 0) + (Number(m.lunch) || 0) + (Number(m.dinner) || 0);
+        memberMap[name] = (memberMap[name] || 0) + count;
+      });
+
+      document.getElementById("mealMemberSummary").innerHTML = Object.entries(memberMap)
+        .map(([name, count]) => `<div class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs"><strong>${escapeHtml(name)}:</strong> ${count} মিল (${formatMoney(count * rate)})</div>`)
+        .join("");
+
+      const listEl = document.getElementById("mealList");
+      if (!periodMeals.length) {
+        listEl.innerHTML = `<div class="text-center text-slate-500 py-8 text-xs">এই সময়ে কোনো মিল এন্ট্রি নেই।</div>`;
+        return;
+      }
+
+      listEl.innerHTML = periodMeals
+        .map((m) => {
+          const total = (Number(m.breakfast) || 0) + (Number(m.lunch) || 0) + (Number(m.dinner) || 0);
+          return `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-slate-100">${escapeHtml(m.member)} — ${total} মিল</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(m.date)} • সকাল: ${m.breakfast}, দুপুর: ${m.lunch}, রাত: ${m.dinner}</div>
+              </div>
+              <button class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 inline-flex items-center justify-center shrink-0 transition" onclick="deleteMeal('${m.id}')" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>`;
+        })
+        .join("");
+    }
+
+    function renderBreakdown() {
+      renderCategoryList("expense", "expenseBreakdown", "bg-rose-500");
+      renderCategoryList("income", "incomeBreakdown", "bg-emerald-500");
+    }
+
+    function renderCategoryList(type, containerId, barColor) {
+      const container = document.getElementById(containerId);
+      const filtered = state.transactions.filter((t) => matchesPeriod(t.date) && t.type === type);
+      const total = filtered.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="text-center text-slate-500 py-6 text-xs">কোনো ডেটা নেই।</div>`;
+        return;
+      }
+
+      const byCat = {};
+      filtered.forEach((t) => {
+        byCat[t.category] = (byCat[t.category] || 0) + (Number(t.amount) || 0);
+      });
+
+      container.innerHTML = Object.entries(byCat)
+        .sort((a, b) => b[1] - a[1])
+        .map(([catId, amt]) => {
+          const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+          const label = getCategoryLabel(type, catId);
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-200">${escapeHtml(label)}</span>
+                <span class="font-medium text-slate-300">${formatMoney(amt)} (${pct}%)</span>
+              </div>
+              <div class="h-2 bg-slate-950 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    window.deleteTx = function (id) {
+      state.transactions = state.transactions.filter((t) => t.id !== id);
+      saveLocalState();
+      renderAll();
+    };
+
+    window.toggleTodo = function (id) {
+      const item = state.todos.find((t) => t.id === id);
+      if (item) { item.done = !item.done; saveLocalState(); renderAll(); }
+    };
+
+    window.deleteTodo = function (id) {
+      state.todos = state.todos.filter((t) => t.id !== id);
+      saveLocalState();
+      renderAll();
+    };
+
+    window.deleteMeal = function (id) {
+      state.meals = state.meals.filter((m) => m.id !== id);
+      saveLocalState();
+      renderAll();
+    };
+
+    function populateCategories() {
+      const type = document.getElementById("txType").value;
+      document.getElementById("txCategory").innerHTML = CATEGORIES[type]
+        .map((c) => `<option value="${c.id}">${c.label}</option>`)
+        .join("");
+    }
+
+    function populateYearPicker() {
+      const select = document.getElementById("yearPicker");
+      const currentYear = new Date().getFullYear();
+      const years = new Set([currentYear, currentYear - 1, currentYear + 1]);
+      state.transactions.forEach((t) => t.date && years.add(Number(t.date.slice(0, 4))));
+      state.todos.forEach((t) => t.date && years.add(Number(t.date.slice(0, 4))));
+      const sorted = [...years].filter(Boolean).sort((a, b) => b - a);
+      select.innerHTML = sorted.map((y) => `<option value="${y}">${y}</option>`).join("");
+      select.value = String(currentYear);
+    }
+
+    function setPeriod(period) {
+      currentPeriod = period;
+      document.querySelectorAll(".period-tab").forEach((b) => {
+        const active = b.dataset.period === period;
+        b.className = `period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center ${active ? "bg-blue-600 text-white" : "text-slate-400 hover:text-slate-200"}`;
+      });
+      document.getElementById("dayPicker").classList.toggle("hidden", period !== "day");
+      document.getElementById("monthPicker").classList.toggle("hidden", period !== "month");
+      document.getElementById("yearPicker").classList.toggle("hidden", period !== "year");
+      document.getElementById("rangePicker").classList.toggle("hidden", period !== "range");
+      renderAll();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+
+      // Update Desktop nav
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        const active = b.dataset.tab === tabName;
+        b.className = active
+          ? "nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-blue-600 text-white inline-flex items-center gap-2 transition"
+          : "nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition";
+      });
+
+      // Update Mobile bottom nav
+      document.querySelectorAll(".nav-btn-mobile").forEach((b) => {
+        const active = b.dataset.tab === tabName;
+        b.className = active
+          ? "nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-blue-400 font-medium"
+          : "nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal";
+      });
+    }
+
+    function openSettings() {
+      document.getElementById("ghOwner").value = ghConfig.owner || "";
+      document.getElementById("ghRepo").value = ghConfig.repo || "";
+      document.getElementById("ghBranch").value = ghConfig.branch || "main";
+      document.getElementById("ghPath").value = ghConfig.path || "data.json";
+      document.getElementById("ghToken").value = ghConfig.token || "";
+      document.getElementById("ghAutoSync").checked = ghConfig.autoSync !== false;
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function init() {
+      const today = getLocalToday();
+      document.getElementById("dayPicker").value = today;
+      document.getElementById("monthPicker").value = today.slice(0, 7);
+      document.getElementById("rangeStart").value = `${today.slice(0, 7)}-01`;
+      document.getElementById("rangeEnd").value = today;
+      document.getElementById("txDate").value = today;
+      document.getElementById("todoDate").value = today;
+      document.getElementById("mealDate").value = today;
+
+      populateCategories();
+      populateYearPicker();
+
+      document.querySelectorAll(".period-tab").forEach((btn) => {
+        btn.addEventListener("click", () => setPeriod(btn.dataset.period));
+      });
+      ["dayPicker", "monthPicker", "yearPicker", "rangeStart", "rangeEnd"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", renderAll);
+      });
+      document.getElementById("todayBtn").addEventListener("click", () => {
+        const t = getLocalToday();
+        document.getElementById("dayPicker").value = t;
+        document.getElementById("monthPicker").value = t.slice(0, 7);
+        document.getElementById("yearPicker").value = t.slice(0, 4);
+        document.getElementById("rangeStart").value = `${t.slice(0, 7)}-01`;
+        document.getElementById("rangeEnd").value = t;
+        renderAll();
+      });
+
+      document.querySelectorAll(".nav-btn, .nav-btn-mobile").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          switchTab(btn.dataset.tab);
+          if (window.innerWidth < 768) window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      document.getElementById("txType").addEventListener("change", populateCategories);
+      document.getElementById("txFilterType").addEventListener("change", renderTransactions);
+      document.getElementById("financeForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.transactions.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          type: document.getElementById("txType").value,
+          amount: Number(document.getElementById("txAmount").value),
+          category: document.getElementById("txCategory").value,
+          date: document.getElementById("txDate").value,
+          note: document.getElementById("txNote").value.trim(),
+        });
+        saveLocalState();
+        populateYearPicker();
+        renderAll();
+        document.getElementById("txAmount").value = "";
+        document.getElementById("txNote").value = "";
+        showToast("হিসাব যোগ করা হয়েছে!");
+      });
+
+      document.getElementById("todoFilter").addEventListener("change", renderTodos);
+      document.getElementById("todoForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.todos.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          title: document.getElementById("todoTitle").value.trim(),
+          date: document.getElementById("todoDate").value,
+          priority: document.getElementById("todoPriority").value,
+          done: false,
+        });
+        saveLocalState();
+        populateYearPicker();
+        renderAll();
+        document.getElementById("todoTitle").value = "";
+        showToast("Todo যোগ করা হয়েছে!");
+      });
+
+      document.getElementById("mealForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.meals.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          member: document.getElementById("mealMember").value.trim() || "আমি",
+          date: document.getElementById("mealDate").value,
+          breakfast: Number(document.getElementById("mealBreakfast").value) || 0,
+          lunch: Number(document.getElementById("mealLunch").value) || 0,
+          dinner: Number(document.getElementById("mealDinner").value) || 0,
+        });
+        saveLocalState();
+        renderAll();
+        showToast("মিল সেভ করা হয়েছে!");
+      });
+
+      document.getElementById("openSettingsBtn").addEventListener("click", openSettings);
+      document.getElementById("syncStatusBtn").addEventListener("click", openSettings);
+      document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
+      document.getElementById("modalBackdrop").addEventListener("click", closeSettings);
+      document.getElementById("pullBtn").addEventListener("click", () => pullFromGitHub(false));
+      document.getElementById("pushBtn").addEventListener("click", () => pushToGitHub(false));
+
+      document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        saveGhConfig({
+          owner: document.getElementById("ghOwner").value.trim(),
+          repo: document.getElementById("ghRepo").value.trim(),
+          branch: document.getElementById("ghBranch").value.trim() || "main",
+          path: document.getElementById("ghPath").value.trim() || "data.json",
+          token: document.getElementById("ghToken").value.trim(),
+          autoSync: document.getElementById("ghAutoSync").checked,
+          sha: lastKnownSha,
+        });
+        closeSettings();
+        await pullFromGitHub(false);
+      });
+
+      document.getElementById("clearGhBtn").addEventListener("click", () => {
+        localStorage.removeItem(GH_CONFIG_KEY);
+        ghConfig = {};
+        lastKnownSha = null;
+        setSyncBadge("local", "Local Only");
+        closeSettings();
+        showToast("GitHub ডিসকানেক্ট করা হয়েছে।");
+      });
+
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `hisab-backup-${getLocalToday()}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      document.getElementById("importJsonInput").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            state = {
+              version: 1,
+              updatedAt: new Date().toISOString(),
+              transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+              todos: Array.isArray(parsed.todos) ? parsed.todos : [],
+              meals: Array.isArray(parsed.meals) ? parsed.meals : [],
+            };
+            saveLocalState();
+            populateYearPicker();
+            renderAll();
+            closeSettings();
+            showToast("JSON ব্যাকআপ ইম্পোর্ট হয়েছে!");
+          } catch {
+            showToast("ভুল JSON ফাইল!");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      renderAll();
+      if (isGhConfigured()) pullFromGitHub(true);
+      else setSyncBadge("local", "Local Only");
+    }
+
+    init();
+  </script>
+</body>
+</html>
