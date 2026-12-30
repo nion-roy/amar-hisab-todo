@@ -33,7 +33,72 @@
       outline: none !important;
       box-shadow: none !important;
     }
+    input[type="date"], input[type="month"] {
+      color-scheme: dark;
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #pinLockScreen, #appContent, nav, #settingsModal, #addTxModal, #addFundModal, #editTxModal, #toast { display: none !important; }
+      #printReportArea { display: block !important; margin: 0 !important; padding: 0 !important; }
+    }
+    #printReportArea .print-cards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 10px 0 12px 0;
+    }
+    #printReportArea .print-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    #printReportArea .print-card-total {
+      background: #f1f5f9;
+      border-color: #64748b;
+    }
+    #printReportArea .print-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-top: 1px solid #64748b;
+      border-left: 1px solid #64748b;
+      font-size: 10px;
+      font-weight: 400;
+    }
+    #printReportArea .print-table th,
+    #printReportArea .print-table td {
+      border-right: 1px solid #64748b;
+      border-bottom: 1px solid #64748b;
+      padding: 4px 5px;
+    }
+    #printReportArea .print-table.matrix-table th,
+    #printReportArea .print-table.matrix-table td {
+      padding: 3px 2px;
+      font-size: 9.5px;
+    }
+    #printReportArea .print-table th {
+      background: #f1f5f9;
+      font-weight: 500;
+    }
   </style>
+  <style id="printPageStyle"></style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24 md:pb-10 antialiased selection:bg-blue-500/30 font-sans">
   <!-- PIN Lock Screen -->
@@ -68,7 +133,7 @@
         <div class="truncate">
           <h1 class="text-base md:text-xl font-bold leading-tight truncate">আমার হিসাব ও Todo</h1>
           <div class="flex items-center gap-2 mt-0.5">
-            <span class="hidden md:inline text-xs text-slate-400">আয়-ব্যয় • প্রতিদিনের কাজ • বাসার মিল •</span>
+            <span class="hidden md:inline text-xs text-slate-400">আয়-ব্যয় • প্রতিদিনের কাজ •</span>
             <button id="syncStatusBtn" class="inline-flex items-center gap-1.5 text-[11px] md:text-xs text-slate-400 hover:text-slate-200 transition">
               <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
               <span id="syncStatusText">Local Only</span>
@@ -84,11 +149,11 @@
         <button id="pushBtn" class="h-9 px-3 md:px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-xs font-medium text-white shadow-sm inline-flex items-center justify-center gap-1.5 transition" title="GitHub-এ সেভ করুন">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sync</span>
         </button>
-        <button id="openSettingsBtn" class="h-9 px-2.5 md:px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-slate-200 border border-slate-700 inline-flex items-center justify-center gap-1.5 transition" title="Settings">
-          <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Settings</span>
+        <button id="openSettingsBtn" class="hidden md:inline-flex h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-slate-200 border border-slate-700 items-center justify-center gap-1.5 transition" title="Settings">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i><span>Settings</span>
         </button>
-        <button id="lockBtn" class="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-amber-400 border border-slate-700 inline-flex items-center justify-center transition" title="প্যানেল লক করুন">
-          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+        <button id="lockBtn" class="hidden md:inline-flex h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium text-amber-400 border border-slate-700 items-center justify-center transition" title="লগআউট / লক">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     </header>
@@ -96,15 +161,15 @@
     <!-- Period Filter (Stacked on Mobile, Single Row on PC) -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 md:p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
       <div class="grid grid-cols-5 md:flex gap-1 bg-slate-950 p-1 rounded-xl">
-        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center bg-blue-600 text-white" data-period="day">দৈনিক</button>
+        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="day">দৈনিক</button>
         <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="month">মাসিক</button>
         <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="year">বাৎসরিক</button>
         <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="range">Between</button>
-        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center text-slate-400 hover:text-slate-200" data-period="all">সর্বমোট</button>
+        <button class="period-tab h-9 md:px-3.5 rounded-lg text-[11px] md:text-xs font-medium transition inline-flex items-center justify-center bg-blue-600 text-white" data-period="all">সর্বমোট</button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <input type="date" id="dayPicker" class="h-10 flex-1 md:w-44 bg-slate-950 border border-slate-800 rounded-xl px-3 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
+        <input type="date" id="dayPicker" class="hidden h-10 flex-1 md:w-44 bg-slate-950 border border-slate-800 rounded-xl px-3 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
         <input type="month" id="monthPicker" class="hidden h-10 flex-1 md:w-44 bg-slate-950 border border-slate-800 rounded-xl px-3 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
         <select id="yearPicker" class="hidden h-10 flex-1 md:w-36 bg-slate-950 border border-slate-800 rounded-xl px-3 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500"></select>
         <div id="rangePicker" class="hidden flex-1 flex items-center gap-1.5">
@@ -119,8 +184,8 @@
     <!-- Desktop Navigation Tabs (Hidden on Mobile, Visible on PC) -->
     <nav class="hidden md:flex items-center gap-2 border-b border-slate-800 pb-3">
       <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-blue-600 text-white inline-flex items-center gap-2 transition" data-tab="finance"><i data-lucide="wallet" class="w-4 h-4"></i><span>আয়-ব্যয় হিসাব</span></button>
+      <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition" data-tab="funds"><i data-lucide="landmark" class="w-4 h-4"></i><span>ব্যাংক / হাতের টাকা</span></button>
       <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition" data-tab="todos"><i data-lucide="check-square" class="w-4 h-4"></i><span>প্রতিদিনের Todo</span></button>
-      <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition" data-tab="meals"><i data-lucide="utensils" class="w-4 h-4"></i><span>বাসার মিল হিসাব</span></button>
       <button class="nav-btn h-10 px-4 rounded-xl text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 inline-flex items-center gap-2 transition" data-tab="breakdown"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>ক্যাটাগরি রিপোর্ট</span></button>
     </nav>
 
@@ -156,76 +221,70 @@
       </div>
     </section>
 
-    <!-- Tab 1: Finance (Only Finance Summary + Form & List) -->
+    <!-- Tab 1: Finance (3 Summary Cards + Ledger History) -->
     <main id="tab-finance" class="tab-panel space-y-3 md:space-y-4">
       <section class="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-3">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
-          <span class="text-[11px] md:text-xs text-slate-400 block">মোট আয় (Income)</span>
+          <span class="text-[11px] md:text-xs text-slate-400 block">Credit (মোট আয়)</span>
           <strong id="totalIncome" class="text-lg md:text-2xl font-bold text-emerald-400 block mt-0.5 truncate">৳0</strong>
           <span id="incomeCount" class="text-[11px] md:text-xs text-slate-500">0 টি এন্ট্রি</span>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
-          <span class="text-[11px] md:text-xs text-slate-400 block">মোট খরচ (Expense)</span>
+          <span class="text-[11px] md:text-xs text-slate-400 block">Debit (মোট খরচ)</span>
           <strong id="totalExpense" class="text-lg md:text-2xl font-bold text-rose-400 block mt-0.5 truncate">৳0</strong>
           <span id="expenseCount" class="text-[11px] md:text-xs text-slate-500">0 টি এন্ট্রি</span>
         </div>
         <div class="col-span-2 md:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4">
-          <span class="text-[11px] md:text-xs text-slate-400 block">নিট সঞ্চয় (Savings)</span>
+          <span class="text-[11px] md:text-xs text-slate-400 block">Running Balance (সঞ্চয়)</span>
           <strong id="netSavings" class="text-lg md:text-2xl font-bold text-sky-400 block mt-0.5 truncate">৳0</strong>
           <span id="savingsRate" class="text-[11px] md:text-xs text-slate-500">সঞ্চয় হার: 0%</span>
         </div>
       </section>
 
-      <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
-      <section class="md:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
-        <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">নতুন আয় / খরচ যোগ করুন</h2>
-        <form id="financeForm" class="space-y-2.5 md:space-y-3">
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="txType" class="text-[11px] md:text-xs text-slate-400 block mb-1">ধরন</label>
-              <select id="txType" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required>
-                <option value="expense">খরচ (Expense)</option>
-                <option value="income">আয় (Income)</option>
-              </select>
-            </div>
-            <div>
-              <label for="txAmount" class="text-[11px] md:text-xs text-slate-400 block mb-1">টাকা (৳)</label>
-              <input type="number" id="txAmount" inputmode="decimal" placeholder="2000" min="1" step="any" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="txCategory" class="text-[11px] md:text-xs text-slate-400 block mb-1">ক্যাটাগরি</label>
-              <select id="txCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required></select>
-            </div>
-            <div>
-              <label for="txDate" class="text-[11px] md:text-xs text-slate-400 block mb-1">তারিখ</label>
-              <input type="date" id="txDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
-            </div>
-          </div>
-
-          <div>
-            <label for="txNote" class="text-[11px] md:text-xs text-slate-400 block mb-1">বিবরণ (Note)</label>
-            <input type="text" id="txNote" placeholder="যেমন: আজকের বাজার / বাসা ভাড়া / বেতন" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
-          </div>
-
-          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] font-medium text-sm text-white transition">হিসাব যোগ করুন</button>
-        </form>
-      </section>
-
-      <section class="md:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
-        <div class="flex items-center justify-between gap-2 mb-3">
+      <section class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 class="text-sm md:text-base font-bold text-slate-200">লেনদেনের তালিকা</h2>
-          <select id="txFilterType" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
-            <option value="all">সব (All)</option>
-            <option value="income">শুধু আয়</option>
-            <option value="expense">শুধু খরচ</option>
-          </select>
+          <div class="flex items-center gap-2">
+            <select id="txFilterType" class="h-9 bg-slate-950 border border-slate-800 rounded-xl px-2.5 text-xs text-slate-200">
+              <option value="all">সব (All)</option>
+              <option value="income">শুধু আয়</option>
+              <option value="expense">শুধু খরচ</option>
+            </select>
+            <button type="button" id="openAddTxModalBtn" class="h-9 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-xs font-medium text-white inline-flex items-center gap-1.5 shrink-0 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>নতুন হিসাব</span>
+            </button>
+          </div>
         </div>
         <div id="txList" class="space-y-2 md:max-h-[480px] md:overflow-y-auto md:pr-1"></div>
       </section>
-      </div>
+    </main>
+
+    <!-- Tab 1b: Bank / Cash Funds -->
+    <main id="tab-funds" class="tab-panel hidden space-y-3 md:space-y-4">
+      <section class="grid grid-cols-3 gap-2 md:gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মোট তোলা টাকা</span>
+          <strong id="fundsTotalAmt" class="text-base md:text-xl font-bold text-slate-100 truncate block">৳0</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">মোট খরচ হয়েছে</span>
+          <strong id="fundsSpentAmt" class="text-base md:text-xl font-bold text-rose-400 truncate block">৳0</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">হাতে বাকি আছে</span>
+          <strong id="fundsRemainAmt" class="text-base md:text-xl font-bold text-emerald-400 truncate block">৳0</strong>
+        </div>
+      </section>
+
+      <section class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm md:text-base font-bold text-slate-200">খাত অনুযায়ী খরচের হিসাব</h2>
+          <button type="button" id="openAddFundModalBtn" class="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-xs font-medium text-white inline-flex items-center gap-1.5 shrink-0 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>নতুন খাত</span>
+          </button>
+        </div>
+        <div id="fundsList" class="space-y-3"></div>
+      </section>
     </main>
 
     <!-- Tab 2: Todo List (Only Todo Summary + Form & List) -->
@@ -285,82 +344,62 @@
       </div>
     </main>
 
-    <!-- Tab 3: Home Meal Tracker -->
-    <main id="tab-meals" class="tab-panel hidden space-y-3 md:space-y-4">
-      <div class="grid grid-cols-3 gap-2 md:gap-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
-          <span class="text-[11px] md:text-xs text-slate-400 block">মোট মিল</span>
-          <strong id="totalMealsCount" class="text-base md:text-xl font-bold text-emerald-400">0</strong>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
-          <span class="text-[11px] md:text-xs text-slate-400 block">বাজার খরচ</span>
-          <strong id="mealBazarCost" class="text-base md:text-xl font-bold text-rose-400">৳0</strong>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
-          <span class="text-[11px] md:text-xs text-slate-400 block">মিল রেট</span>
-          <strong id="mealRate" class="text-base md:text-xl font-bold text-sky-400">৳0</strong>
-        </div>
-      </div>
-
-      <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-12 md:gap-4 items-start">
-        <section class="md:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
-          <h2 class="text-sm md:text-base font-bold text-slate-200 mb-3">মিল এন্ট্রি দিন</h2>
-          <form id="mealForm" class="space-y-2.5 md:space-y-3">
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label for="mealMember" class="text-[11px] md:text-xs text-slate-400 block mb-1">সদস্য</label>
-                <input type="text" id="mealMember" value="আমি" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
-              </div>
-              <div>
-                <label for="mealDate" class="text-[11px] md:text-xs text-slate-400 block mb-1">তারিখ</label>
-                <input type="date" id="mealDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" required />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label for="mealBreakfast" class="text-[11px] md:text-xs text-slate-400 block mb-1">সকাল</label>
-                <input type="number" id="mealBreakfast" inputmode="decimal" value="0" min="0" step="0.5" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
-              </div>
-              <div>
-                <label for="mealLunch" class="text-[11px] md:text-xs text-slate-400 block mb-1">দুপুর</label>
-                <input type="number" id="mealLunch" inputmode="decimal" value="1" min="0" step="0.5" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
-              </div>
-              <div>
-                <label for="mealDinner" class="text-[11px] md:text-xs text-slate-400 block mb-1">রাত</label>
-                <input type="number" id="mealDinner" inputmode="decimal" value="1" min="0" step="0.5" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100 focus:outline-none focus:border-blue-500" />
-              </div>
-            </div>
-
-            <p class="text-[11px] md:text-xs text-slate-400 leading-relaxed">টিপস: "হিসাব" ট্যাবে <strong>বাজার</strong>, <strong>খাবার</strong> বা <strong>মিল হিসাব</strong> ক্যাটাগরিতে খরচ যোগ করলে মিল রেট অটো হিসাব হবে।</p>
-            <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] font-medium text-sm text-white transition">মিল সেভ করুন</button>
-          </form>
-        </section>
-
-        <section class="md:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5 space-y-3">
-          <h2 class="text-sm md:text-base font-bold text-slate-200">মিলের তালিকা ও হিসাব</h2>
-          <div id="mealMemberSummary" class="flex flex-wrap gap-2"></div>
-          <div id="mealList" class="space-y-2 md:max-h-[420px] md:overflow-y-auto md:pr-1"></div>
-        </section>
-      </div>
-    </main>
-
-    <!-- Tab 4: Category Breakdown (Report Summary + Breakdown) -->
+    <!-- Tab 4: Overall Report (All-in-One Summary + Funds + Todo + Category Breakdown) -->
     <main id="tab-breakdown" class="tab-panel hidden space-y-3 md:space-y-4">
-      <section class="grid grid-cols-3 gap-2 md:gap-3">
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
-          <span class="text-[11px] md:text-xs text-slate-400 block">মোট আয়</span>
+          <span class="text-[11px] md:text-xs text-slate-400 block">Credit (মোট আয়)</span>
           <strong id="repIncome" class="text-base md:text-xl font-bold text-emerald-400 truncate block">৳0</strong>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
-          <span class="text-[11px] md:text-xs text-slate-400 block">মোট খরচ</span>
+          <span class="text-[11px] md:text-xs text-slate-400 block">Debit (মোট খরচ)</span>
           <strong id="repExpense" class="text-base md:text-xl font-bold text-rose-400 truncate block">৳0</strong>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
-          <span class="text-[11px] md:text-xs text-slate-400 block">নিট সঞ্চয়</span>
+          <span class="text-[11px] md:text-xs text-slate-400 block">নিট (Credit − Debit)</span>
           <strong id="repSavings" class="text-base md:text-xl font-bold text-sky-400 truncate block">৳0</strong>
         </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 text-center">
+          <span class="text-[11px] md:text-xs text-slate-400 block">Grand Total</span>
+          <strong id="repGrandTotalCard" class="text-base md:text-xl font-bold text-amber-400 truncate block">৳0</strong>
+        </div>
       </section>
+
+      <!-- Previous Hisab, Grand Total & Print PDF Card -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-4 flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div class="grid grid-cols-2 md:flex items-end gap-2.5 flex-1">
+          <div class="md:w-44">
+            <label for="prevHisabInput" class="text-[11px] md:text-xs text-slate-400 block mb-1">পূর্বের হিসাব / জের (Previous ৳)</label>
+            <input type="number" id="prevHisabInput" step="any" placeholder="0" class="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-sm text-slate-100" />
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 h-10 flex items-center justify-between md:min-w-[190px]">
+            <span class="text-[11px] text-slate-400 mr-2">Grand Total:</span>
+            <strong id="repGrandTotal" class="text-sm font-bold text-emerald-400">৳0</strong>
+          </div>
+        </div>
+        <button type="button" id="printPdfBtn" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-xs font-medium text-white inline-flex items-center justify-center gap-2 shrink-0 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i><span>PDF প্রিন্ট / সেভ করুন</span>
+        </button>
+      </section>
+
+      <!-- Overall Funds & Todo Overview -->
+      <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4 items-start">
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm md:text-base font-bold text-slate-200">ব্যাংক / হাতের টাকার খাত</h2>
+            <span id="repFundRemainBadge" class="text-xs font-semibold text-emerald-400">বাকি: ৳0</span>
+          </div>
+          <div id="repFundsSummary" class="space-y-2"></div>
+        </section>
+
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm md:text-base font-bold text-slate-200">Todo কাজের সারাংশ</h2>
+            <span id="repTodoPctBadge" class="text-xs font-semibold text-sky-400">0% সম্পন্ন</span>
+          </div>
+          <div id="repTodoSummary" class="space-y-2"></div>
+        </section>
+      </div>
 
       <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4 items-start">
         <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 md:p-5">
@@ -377,22 +416,30 @@
 
   <!-- Mobile Bottom Navigation Bar (Visible only on Mobile < 768px) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800">
-    <div class="max-w-lg mx-auto grid grid-cols-4">
+    <div class="max-w-lg mx-auto grid grid-cols-6">
       <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-blue-400 font-medium" data-tab="finance">
-        <i data-lucide="wallet" class="w-5 h-5"></i>
-        <span class="text-[11px]">হিসাব</span>
+        <i data-lucide="wallet" class="w-4 h-4"></i>
+        <span class="text-[10px]">হিসাব</span>
+      </button>
+      <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal" data-tab="funds">
+        <i data-lucide="landmark" class="w-4 h-4"></i>
+        <span class="text-[10px]">ব্যাংক</span>
       </button>
       <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal" data-tab="todos">
-        <i data-lucide="check-square" class="w-5 h-5"></i>
-        <span class="text-[11px]">Todo</span>
-      </button>
-      <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal" data-tab="meals">
-        <i data-lucide="utensils" class="w-5 h-5"></i>
-        <span class="text-[11px]">মিল</span>
+        <i data-lucide="check-square" class="w-4 h-4"></i>
+        <span class="text-[10px]">Todo</span>
       </button>
       <button class="nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal" data-tab="breakdown">
-        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-        <span class="text-[11px]">রিপোর্ট</span>
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span class="text-[10px]">রিপোর্ট</span>
+      </button>
+      <button type="button" id="mobileSettingsBtn" class="py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal active:text-slate-200">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span class="text-[10px]">সেটিংস</span>
+      </button>
+      <button type="button" id="mobileLogoutBtn" class="py-2.5 flex flex-col items-center justify-center gap-1 text-amber-400 font-normal active:text-amber-300">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span class="text-[10px]">লগআউট</span>
       </button>
     </div>
   </nav>
@@ -465,6 +512,94 @@
     </div>
   </div>
 
+  <!-- Add Fund Modal -->
+  <div id="addFundModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
+    <div id="addFundBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full md:max-w-md bg-slate-900 border-t md:border border-slate-800 rounded-t-3xl md:rounded-2xl p-4 md:p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="fundModalTitle" class="text-base font-bold">ব্যাংক থেকে তোলা / নতুন খাত</h2>
+        <button id="closeAddFundBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="fundForm" class="space-y-2.5 md:space-y-3">
+        <input type="hidden" id="editFundId" />
+        <div>
+          <label for="fundName" class="text-[11px] md:text-xs text-slate-400 block mb-1">খাতের নাম</label>
+          <input type="text" id="fundName" placeholder="যেমন: ব্যাংক থেকে তোলা 15k" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100" required />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="fundAmount" class="text-[11px] md:text-xs text-slate-400 block mb-1">টাকা (৳)</label>
+            <input type="number" id="fundAmount" inputmode="decimal" placeholder="15000" min="1" step="any" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100" required />
+          </div>
+          <div>
+            <label for="fundDate" class="text-[11px] md:text-xs text-slate-400 block mb-1">তারিখ</label>
+            <input type="date" id="fundDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100" required />
+          </div>
+        </div>
+        <button type="submit" class="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] font-medium text-sm text-white transition">খাত যোগ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Transaction Modal -->
+  <div id="addTxModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
+    <div id="addTxBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full md:max-w-md bg-slate-900 border-t md:border border-slate-800 rounded-t-3xl md:rounded-2xl p-4 md:p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">নতুন আয় / খরচ যোগ করুন</h2>
+        <button id="closeAddTxBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="financeForm" class="space-y-2.5 md:space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="txType" class="text-[11px] md:text-xs text-slate-400 block mb-1">ধরন</label>
+            <select id="txType" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100" required>
+              <option value="expense">খরচ (Expense)</option>
+              <option value="income">আয় (Income)</option>
+            </select>
+          </div>
+          <div>
+            <label for="txAmount" class="text-[11px] md:text-xs text-slate-400 block mb-1">টাকা (৳)</label>
+            <input type="number" id="txAmount" inputmode="decimal" placeholder="2000" min="1" step="any" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="txCategory" class="text-[11px] md:text-xs text-slate-400 block mb-1">ক্যাটাগরি</label>
+            <div class="flex items-center gap-1.5">
+              <select id="txCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100" required></select>
+              <button type="button" id="toggleCustomCatBtn" class="h-[42px] md:h-[38px] w-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 inline-flex items-center justify-center shrink-0 transition" title="নতুন ক্যাটাগরি যোগ করুন">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="txDate" class="text-[11px] md:text-xs text-slate-400 block mb-1">তারিখ</label>
+            <input type="date" id="txDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100" required />
+          </div>
+        </div>
+
+        <div id="customCatBox" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center gap-2">
+          <input type="text" id="customCatInput" placeholder="নতুন ক্যাটাগরির নাম লিখুন..." class="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100" />
+          <button type="button" id="saveCustomCatBtn" class="h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white shrink-0 transition">যোগ করুন</button>
+        </div>
+
+        <div>
+          <label for="txFund" class="text-[11px] md:text-xs text-slate-400 block mb-1">টাকার সোর্স / খাত (ঐচ্ছিক)</label>
+          <select id="txFund" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100"></select>
+        </div>
+
+        <div>
+          <label for="txNote" class="text-[11px] md:text-xs text-slate-400 block mb-1">বিবরণ (Note)</label>
+          <input type="text" id="txNote" placeholder="যেমন: আজকের বাজার / বাসা ভাড়া / বেতন" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base md:text-sm text-slate-100" />
+        </div>
+
+        <button type="submit" class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] font-medium text-sm text-white transition">হিসাব যোগ করুন</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Edit / Adjust Transaction Modal -->
   <div id="editTxModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
     <div id="editTxBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
@@ -512,6 +647,11 @@
         </div>
 
         <div>
+          <label for="editTxFund" class="text-[11px] text-slate-400 block mb-1">টাকার সোর্স / খাত</label>
+          <select id="editTxFund" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100"></select>
+        </div>
+
+        <div>
           <label for="editTxNote" class="text-[11px] text-slate-400 block mb-1">বিবরণ (Note)</label>
           <input type="text" id="editTxNote" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-base md:text-sm text-slate-100" />
         </div>
@@ -524,17 +664,20 @@
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-blue-500/50 text-slate-100 px-4 py-2 rounded-full text-xs font-medium shadow-xl whitespace-nowrap"></div>
 
+  <!-- Printable PDF Report Area (Visible only when printing / saving as PDF) -->
+  <div id="printReportArea" class="hidden bg-white text-slate-900 p-4 mx-auto space-y-4 font-sans"></div>
+
   <script>
     const STORAGE_KEY = "amar_hisab_data_v1";
     const GH_CONFIG_KEY = "amar_hisab_gh_config_v1";
     const SESSION_KEY = "amar_hisab_session_v1";
+    const ACTIVE_TAB_KEY = "amar_hisab_active_tab";
     const SESSION_TTL_MS = 60 * 60 * 1000; // 1 hour
 
     const CATEGORIES = {
       expense: [
         { id: "bazar", label: "বাজার (Bazar)" },
         { id: "food", label: "খাবার (Food)" },
-        { id: "meal", label: "মিল হিসাব (Meal)" },
         { id: "rent", label: "বাসা ভাড়া (Rent)" },
         { id: "bills", label: "বিল / ইউটিলিটি (Bills)" },
         { id: "vehicle", label: "গাড়ির খরচ (Vehicle / Fuel)" },
@@ -552,12 +695,10 @@
       ],
     };
 
-    const MEAL_COST_CATEGORIES = new Set(["bazar", "food", "meal"]);
-
     let state = defaultState();
     let activePin = null;
     let ghConfig = loadGhConfig();
-    let currentPeriod = "day";
+    let currentPeriod = "all";
     let currentTab = "finance";
     let skeletonTimer = null;
     let syncTimer = null;
@@ -602,7 +743,9 @@
         updatedAt: new Date().toISOString(),
         transactions: [],
         todos: [],
-        meals: [],
+        funds: [],
+        customCategories: { expense: [], income: [] },
+        previousHisab: 0,
       };
     }
 
@@ -667,7 +810,12 @@
         updatedAt: parsed?.updatedAt || new Date().toISOString(),
         transactions: Array.isArray(parsed?.transactions) ? parsed.transactions : [],
         todos: Array.isArray(parsed?.todos) ? parsed.todos : [],
-        meals: Array.isArray(parsed?.meals) ? parsed.meals : [],
+        funds: Array.isArray(parsed?.funds) ? parsed.funds : [],
+        customCategories: {
+          expense: Array.isArray(parsed?.customCategories?.expense) ? parsed.customCategories.expense : [],
+          income: Array.isArray(parsed?.customCategories?.income) ? parsed.customCategories.income : [],
+        },
+        previousHisab: Number(parsed?.previousHisab) || 0,
       };
     }
 
@@ -729,9 +877,14 @@
         .replace(/'/g, "&#39;");
     }
 
+    function getAllCategories(type) {
+      const base = CATEGORIES[type] || [];
+      const custom = (state.customCategories && state.customCategories[type]) || [];
+      return [...base, ...custom];
+    }
+
     function getCategoryLabel(type, id) {
-      const list = CATEGORIES[type] || [];
-      return list.find((c) => c.id === id)?.label || id;
+      return getAllCategories(type).find((c) => c.id === id)?.label || id;
     }
 
     function showToast(msg) {
@@ -853,41 +1006,53 @@
     }
 
     function renderAll() {
+      const prevCat = document.getElementById("txCategory")?.value || "";
+      populateCategories(prevCat);
+      populateFundSelects();
       renderSummary();
       renderTransactions();
+      renderFunds();
       renderTodos();
-      renderMeals();
       renderBreakdown();
       if (window.lucide) lucide.createIcons();
     }
 
     function renderSummary() {
-      const periodTx = state.transactions.filter((t) => matchesPeriod(t.date));
-      let income = 0, expense = 0, incCount = 0, expCount = 0;
+      const periodTx = state.transactions.filter((t) => matchesPeriod(t.date) && !t.fundId);
+      let credit = 0, debit = 0, incCount = 0, expCount = 0;
 
       periodTx.forEach((t) => {
         const amt = Number(t.amount) || 0;
-        if (t.type === "income") { income += amt; incCount++; }
-        else { expense += amt; expCount++; }
+        if (t.type === "income") { credit += amt; incCount++; }
+        else { debit += amt; expCount++; }
       });
 
-      const savings = income - expense;
-      const rate = income > 0 ? Math.round((savings / income) * 100) : 0;
+      const prevHisab = Number(state.previousHisab) || 0;
+      const net = credit - debit;
+      const runningBalance = prevHisab + net;
+      const rate = credit > 0 ? Math.round((net / credit) * 100) : 0;
 
       const periodTodos = state.todos.filter((t) => matchesPeriod(t.date));
       const pending = periodTodos.filter((t) => !t.done).length;
       const completed = periodTodos.filter((t) => t.done).length;
 
-      document.getElementById("totalIncome").textContent = formatMoney(income);
+      document.getElementById("totalIncome").textContent = formatMoney(credit);
       document.getElementById("incomeCount").textContent = `${incCount} টি এন্ট্রি`;
-      document.getElementById("totalExpense").textContent = formatMoney(expense);
+      document.getElementById("totalExpense").textContent = formatMoney(debit);
       document.getElementById("expenseCount").textContent = `${expCount} টি এন্ট্রি`;
-      document.getElementById("netSavings").textContent = formatMoney(savings);
+      document.getElementById("netSavings").textContent = formatMoney(runningBalance);
       document.getElementById("savingsRate").textContent = `সঞ্চয় হার: ${rate}%`;
 
-      document.getElementById("repIncome").textContent = formatMoney(income);
-      document.getElementById("repExpense").textContent = formatMoney(expense);
-      document.getElementById("repSavings").textContent = formatMoney(savings);
+      document.getElementById("repIncome").textContent = formatMoney(credit);
+      document.getElementById("repExpense").textContent = formatMoney(debit);
+      document.getElementById("repSavings").textContent = formatMoney(net);
+
+      const prevInput = document.getElementById("prevHisabInput");
+      if (prevInput && document.activeElement !== prevInput) {
+        prevInput.value = prevHisab || "";
+      }
+      document.getElementById("repGrandTotal").textContent = formatMoney(runningBalance);
+      document.getElementById("repGrandTotalCard").textContent = formatMoney(runningBalance);
 
       document.getElementById("totalTasksCount").textContent = periodTodos.length;
       document.getElementById("pendingTasksCount").textContent = pending;
@@ -897,10 +1062,33 @@
     function renderTransactions() {
       const filterType = document.getElementById("txFilterType").value;
       const container = document.getElementById("txList");
-      const items = state.transactions
+
+      // Compute chronological running balance per transaction
+      const chronological = state.transactions
         .filter((t) => matchesPeriod(t.date))
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+
+      let running = Number(state.previousHisab) || 0;
+      const fundRunMap = {};
+      (state.funds || []).forEach((f) => { fundRunMap[f.id] = Number(f.amount) || 0; });
+      const ledgerMap = {};
+      chronological.forEach((t) => {
+        const amt = Number(t.amount) || 0;
+        if (t.fundId && fundRunMap[t.fundId] !== undefined) {
+          const fPrev = fundRunMap[t.fundId];
+          fundRunMap[t.fundId] = t.type === "income" ? fPrev + amt : fPrev - amt;
+          ledgerMap[t.id] = { prevBal: fPrev, afterBal: fundRunMap[t.fundId], mainBal: running, isFund: true };
+        } else {
+          const prevBal = running;
+          running = t.type === "income" ? running + amt : running - amt;
+          ledgerMap[t.id] = { prevBal, afterBal: running, isFund: false };
+        }
+      });
+
+      const items = chronological
         .filter((t) => filterType === "all" || t.type === filterType)
-        .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+        .reverse();
 
       if (!items.length) {
         container.innerHTML = `<div class="text-center text-slate-500 py-8 text-xs">এই সময়ে কোনো আয় বা খরচের হিসাব নেই।</div>`;
@@ -912,12 +1100,20 @@
           const catLabel = getCategoryLabel(t.type, t.category);
           const sign = t.type === "income" ? "+" : "-";
           const color = t.type === "income" ? "text-emerald-400" : "text-rose-400";
+          const dcLabel = t.type === "income" ? "Credit" : "Debit";
           const note = t.note ? escapeHtml(t.note) : catLabel;
+          const fundLabel = t.fundId ? (state.funds || []).find((f) => f.id === t.fundId)?.name : "";
+          const fundTag = fundLabel ? ` • <span class="text-sky-400">${escapeHtml(fundLabel)}</span>` : "";
+          const led = ledgerMap[t.id] || { prevBal: 0, afterBal: 0, isFund: false };
+          const ledgerLine = led.isFund
+            ? `<div class="text-[11px] text-slate-400 mt-1">খাত Prev: <span class="text-slate-300">${formatMoney(led.prevBal)}</span> • ${dcLabel}: <span class="${color}">${sign}${formatMoney(t.amount)}</span> • বাকি: <span class="text-emerald-400 font-medium">${formatMoney(led.afterBal)}</span> <span class="text-slate-500">(মূল: ${formatMoney(led.mainBal)})</span></div>`
+            : `<div class="text-[11px] text-slate-400 mt-1">Prev: <span class="text-slate-300">${formatMoney(led.prevBal)}</span> • ${dcLabel}: <span class="${color}">${sign}${formatMoney(t.amount)}</span> • Running: <span class="text-sky-400 font-medium">${formatMoney(led.afterBal)}</span></div>`;
           return `
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-sm font-medium text-slate-100 truncate">${note}</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.date)} • ${escapeHtml(catLabel)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.date)} • ${escapeHtml(catLabel)}${fundTag}</div>
+                ${ledgerLine}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-sm font-bold ${color} mr-1">${sign}${formatMoney(t.amount)}</span>
@@ -966,61 +1162,101 @@
         .join("");
     }
 
-    function renderMeals() {
-      const periodMeals = state.meals
-        .filter((m) => matchesPeriod(m.date))
-        .sort((a, b) => b.date.localeCompare(a.date));
+    function printPdfReport() {
+      const periodTx = state.transactions.filter((t) => matchesPeriod(t.date) && !t.fundId);
+      const income = periodTx.filter((t) => t.type === "income").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const expense = periodTx.filter((t) => t.type === "expense").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const running = income - expense;
+      const previous = Number(state.previousHisab) || 0;
+      const grandTotal = previous + running;
 
-      const totalMeals = periodMeals.reduce(
-        (sum, m) => sum + (Number(m.breakfast) || 0) + (Number(m.lunch) || 0) + (Number(m.dinner) || 0),
-        0
-      );
+      const pageStyleEl = document.getElementById("printPageStyle");
+      const printArea = document.getElementById("printReportArea");
+      pageStyleEl.textContent = "@page { size: A4 portrait; margin: 12mm; }";
+      printArea.className = "hidden bg-white text-slate-900 p-6 max-w-3xl mx-auto space-y-5 font-sans";
 
-      const bazarCost = state.transactions
-        .filter((t) => matchesPeriod(t.date) && t.type === "expense" && MEAL_COST_CATEGORIES.has(t.category))
-        .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
-
-      const rate = totalMeals > 0 ? bazarCost / totalMeals : 0;
-
-      document.getElementById("totalMealsCount").textContent = totalMeals;
-      document.getElementById("mealBazarCost").textContent = formatMoney(bazarCost);
-      document.getElementById("mealRate").textContent = formatMoney(rate);
-
-      const memberMap = {};
-      periodMeals.forEach((m) => {
-        const name = m.member || "আমি";
-        const count = (Number(m.breakfast) || 0) + (Number(m.lunch) || 0) + (Number(m.dinner) || 0);
-        memberMap[name] = (memberMap[name] || 0) + count;
+      const expByCat = {};
+      periodTx.filter((t) => t.type === "expense").forEach((t) => {
+        expByCat[t.category] = (expByCat[t.category] || 0) + (Number(t.amount) || 0);
       });
-
-      document.getElementById("mealMemberSummary").innerHTML = Object.entries(memberMap)
-        .map(([name, count]) => `<div class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs"><strong>${escapeHtml(name)}:</strong> ${count} মিল (${formatMoney(count * rate)})</div>`)
+      const catRows = Object.entries(expByCat)
+        .sort((a, b) => b[1] - a[1])
+        .map(([catId, amt]) => `
+          <tr>
+            <td class="border border-slate-300 px-3 py-1.5">${escapeHtml(getCategoryLabel("expense", catId))}</td>
+            <td class="border border-slate-300 px-3 py-1.5 text-right font-semibold">${formatMoney(amt)}</td>
+          </tr>`)
         .join("");
 
-      const listEl = document.getElementById("mealList");
-      if (!periodMeals.length) {
-        listEl.innerHTML = `<div class="text-center text-slate-500 py-8 text-xs">এই সময়ে কোনো মিল এন্ট্রি নেই।</div>`;
-        return;
-      }
+      const fundRows = (state.funds || []).map((f) => {
+        const tot = Number(f.amount) || 0;
+        const sp = state.transactions.filter((t) => t.fundId === f.id && t.type === "expense").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        return `
+          <tr>
+            <td class="border border-slate-300 px-3 py-1.5">${escapeHtml(f.name)}</td>
+            <td class="border border-slate-300 px-3 py-1.5 text-right">${formatMoney(tot)}</td>
+            <td class="border border-slate-300 px-3 py-1.5 text-right">${formatMoney(sp)}</td>
+            <td class="border border-slate-300 px-3 py-1.5 text-right font-semibold">${formatMoney(tot - sp)}</td>
+          </tr>`;
+      }).join("");
 
-      listEl.innerHTML = periodMeals
-        .map((m) => {
-          const total = (Number(m.breakfast) || 0) + (Number(m.lunch) || 0) + (Number(m.dinner) || 0);
-          return `
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-sm font-medium text-slate-100">${escapeHtml(m.member)} — ${total} মিল</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(m.date)} • সকাল: ${m.breakfast}, দুপুর: ${m.lunch}, রাত: ${m.dinner}</div>
-              </div>
-              <button class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 inline-flex items-center justify-center shrink-0 transition" onclick="deleteMeal('${m.id}')" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-            </div>`;
-        })
-        .join("");
-    }
+      document.getElementById("printReportArea").innerHTML = `
+        <div class="border-b-2 border-slate-800 pb-3 flex justify-between items-end">
+          <div>
+            <h1 class="text-xl font-bold">আমার সর্বমোট হিসাব রিপোর্ট (Overall Report)</h1>
+            <p class="text-xs text-slate-600 mt-0.5">সময়কাল: ${escapeHtml(getPeriodLabel())}</p>
+          </div>
+          <p class="text-xs text-slate-500">প্রিন্ট তারিখ: ${escapeHtml(getLocalToday())}</p>
+        </div>
 
-    function renderBreakdown() {
-      renderCategoryList("expense", "expenseBreakdown", "bg-rose-500");
-      renderCategoryList("income", "incomeBreakdown", "bg-emerald-500");
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-100">
+              <th class="border border-slate-300 px-3 py-2 text-left">বিবরণ</th>
+              <th class="border border-slate-300 px-3 py-2 text-right">পরিমাণ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="border border-slate-300 px-3 py-1.5">Credit / মোট আয়</td><td class="border border-slate-300 px-3 py-1.5 text-right">${formatMoney(income)}</td></tr>
+            <tr><td class="border border-slate-300 px-3 py-1.5">Debit / মোট খরচ</td><td class="border border-slate-300 px-3 py-1.5 text-right">${formatMoney(expense)}</td></tr>
+            <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-1.5 font-semibold">নিট হিসাব (Credit − Debit)</td><td class="border border-slate-300 px-3 py-1.5 text-right font-semibold">${formatMoney(running)}</td></tr>
+            <tr><td class="border border-slate-300 px-3 py-1.5">পূর্বের হিসাব / জের (Previous Balance)</td><td class="border border-slate-300 px-3 py-1.5 text-right">${formatMoney(previous)}</td></tr>
+            <tr class="bg-slate-200"><td class="border border-slate-300 px-3 py-2 font-bold">সর্বমোট (Grand Total / Running Balance)</td><td class="border border-slate-300 px-3 py-2 text-right font-bold text-base">${formatMoney(grandTotal)}</td></tr>
+          </tbody>
+        </table>
+
+        ${fundRows ? `
+          <div>
+            <h2 class="text-sm font-bold mb-2">ব্যাংক / হাতের টাকার খাত</h2>
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-3 py-1.5 text-left">খাতের নাম</th>
+                  <th class="border border-slate-300 px-3 py-1.5 text-right">তোলা</th>
+                  <th class="border border-slate-300 px-3 py-1.5 text-right">খরচ</th>
+                  <th class="border border-slate-300 px-3 py-1.5 text-right">বাকি আছে</th>
+                </tr>
+              </thead>
+              <tbody>${fundRows}</tbody>
+            </table>
+          </div>` : ""}
+
+        ${catRows ? `
+          <div>
+            <h2 class="text-sm font-bold mb-2">ক্যাটাগরি অনুযায়ী খরচ</h2>
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-3 py-1.5 text-left">ক্যাটাগরি</th>
+                  <th class="border border-slate-300 px-3 py-1.5 text-right">খরচ</th>
+                </tr>
+              </thead>
+              <tbody>${catRows}</tbody>
+            </table>
+          </div>` : ""}
+      `;
+
+      window.print();
     }
 
     function renderCategoryList(type, containerId, barColor) {
@@ -1066,10 +1302,11 @@
     function populateEditCategories(selectedCat = "") {
       const type = document.getElementById("editTxType").value;
       const select = document.getElementById("editTxCategory");
-      select.innerHTML = CATEGORIES[type]
-        .map((c) => `<option value="${c.id}">${c.label}</option>`)
+      const list = getAllCategories(type);
+      select.innerHTML = list
+        .map((c) => `<option value="${c.id}">${escapeHtml(c.label)}</option>`)
         .join("");
-      if (selectedCat && CATEGORIES[type].some((c) => c.id === selectedCat)) {
+      if (selectedCat && list.some((c) => c.id === selectedCat)) {
         select.value = selectedCat;
       }
     }
@@ -1081,6 +1318,8 @@
       document.getElementById("editTxType").value = tx.type;
       document.getElementById("editTxAmount").value = tx.amount;
       populateEditCategories(tx.category);
+      populateFundSelects();
+      document.getElementById("editTxFund").value = tx.fundId || "";
       document.getElementById("editTxDate").value = tx.date;
       document.getElementById("editTxNote").value = tx.note || "";
       document.getElementById("editTxModal").classList.remove("hidden");
@@ -1138,23 +1377,218 @@
       if (item) { item.done = !item.done; saveLocalState(); renderAll(); }
     };
 
+    function populateFundSelects() {
+      const funds = state.funds || [];
+      const opts = `<option value="">সাধারণ হিসাব (Default)</option>` +
+        funds.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${formatMoney(f.amount)})</option>`).join("");
+      const addSel = document.getElementById("txFund");
+      if (addSel) {
+        const prev = addSel.value;
+        addSel.innerHTML = opts;
+        if (prev) addSel.value = prev;
+      }
+      const editSel = document.getElementById("editTxFund");
+      if (editSel) editSel.innerHTML = opts;
+    }
+
+    window.openAddExpenseForFund = function (fundId) {
+      document.getElementById("txType").value = "expense";
+      populateCategories();
+      populateFundSelects();
+      document.getElementById("txFund").value = fundId;
+      document.getElementById("addTxModal").classList.remove("hidden");
+    };
+
+    window.openEditFund = function (fundId) {
+      const f = (state.funds || []).find((x) => x.id === fundId);
+      if (!f) return;
+      document.getElementById("fundModalTitle").textContent = "খাত এডিট করুন";
+      document.getElementById("editFundId").value = f.id;
+      document.getElementById("fundName").value = f.name;
+      document.getElementById("fundAmount").value = f.amount;
+      document.getElementById("fundDate").value = f.date;
+      document.getElementById("addFundModal").classList.remove("hidden");
+    };
+
+    window.deleteFund = async function (fundId) {
+      state.funds = (state.funds || []).filter((f) => f.id !== fundId);
+      await saveLocalState();
+      renderAll();
+      showToast("খাত ডিলিট করা হয়েছে!");
+    };
+
+    function renderFunds() {
+      const funds = state.funds || [];
+      let totalFundAmt = 0;
+      let totalFundSpent = 0;
+
+      const listEl = document.getElementById("fundsList");
+      if (!funds.length) {
+        document.getElementById("fundsTotalAmt").textContent = "৳0";
+        document.getElementById("fundsSpentAmt").textContent = "৳0";
+        document.getElementById("fundsRemainAmt").textContent = "৳0";
+        listEl.innerHTML = `<div class="text-center text-slate-500 py-8 text-xs">কোনো ব্যাংক/হাতের টাকার খাত নেই। বাম পাশ থেকে যোগ করুন (যেমন: ব্যাংক থেকে তোলা 15k)।</div>`;
+        return;
+      }
+
+      listEl.innerHTML = funds.slice().reverse().map((f) => {
+        const chronoTx = state.transactions
+          .filter((t) => t.fundId === f.id && t.type === "expense")
+          .slice()
+          .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+        const total = Number(f.amount) || 0;
+        let fundRun = total;
+        const fundLedger = {};
+        chronoTx.forEach((t) => {
+          const prevBal = fundRun;
+          fundRun -= Number(t.amount) || 0;
+          fundLedger[t.id] = { prevBal, afterBal: fundRun };
+        });
+        const linkedTx = chronoTx.slice().reverse();
+        const spent = linkedTx.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const remain = total - spent;
+        const pct = total > 0 ? Math.min(100, Math.round((spent / total) * 100)) : 0;
+        totalFundAmt += total;
+        totalFundSpent += spent;
+
+        const catMap = {};
+        linkedTx.forEach((t) => {
+          const cLabel = getCategoryLabel("expense", t.category);
+          catMap[cLabel] = (catMap[cLabel] || 0) + (Number(t.amount) || 0);
+        });
+        const catSummaryHtml = Object.entries(catMap)
+          .sort((a, b) => b[1] - a[1])
+          .map(([cLabel, amt]) => `<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-300">${escapeHtml(cLabel)}: <strong class="text-rose-400">${formatMoney(amt)}</strong></span>`)
+          .join("");
+
+        const txHtml = linkedTx.length
+          ? linkedTx.map((t) => {
+              const fl = fundLedger[t.id] || { prevBal: total, afterBal: remain };
+              return `
+              <div class="flex items-center justify-between gap-2 text-xs py-2 px-2.5 rounded-lg bg-slate-900/70 border border-slate-800/70">
+                <div class="min-w-0">
+                  <div>
+                    <span class="text-slate-200 font-medium">${escapeHtml(t.note || getCategoryLabel("expense", t.category))}</span>
+                    <span class="text-[11px] text-slate-400 ml-1.5">${escapeHtml(t.date)} • ${escapeHtml(getCategoryLabel("expense", t.category))}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">Prev: <span class="text-slate-300">${formatMoney(fl.prevBal)}</span> • Debit: <span class="text-rose-400">-${formatMoney(t.amount)}</span> • বাকি: <span class="text-emerald-400 font-medium">${formatMoney(fl.afterBal)}</span></div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-rose-400 font-semibold">-${formatMoney(t.amount)}</span>
+                  <button type="button" onclick="openEditTx('${t.id}')" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition" title="Edit"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                </div>
+              </div>`;
+            }).join("")
+          : `<div class="text-[11px] text-slate-500 pt-1">এখনো কোনো খরচ যোগ হয়নি।</div>`;
+
+        return `
+          <div class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 md:p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-100">${escapeHtml(f.name)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(f.date)} • মোট: ${formatMoney(total)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openAddExpenseForFund('${escapeHtml(f.id)}')" class="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-medium text-white inline-flex items-center gap-1 transition">+ খরচ</button>
+                <button type="button" onclick="openEditFund('${escapeHtml(f.id)}')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition" title="খাত এডিট"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="deleteFund('${escapeHtml(f.id)}')" class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 inline-flex items-center justify-center transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center bg-slate-900 rounded-xl p-2.5">
+              <div><span class="text-[10px] text-slate-400 block">তোলা</span><strong class="text-xs md:text-sm text-slate-200">${formatMoney(total)}</strong></div>
+              <div><span class="text-[10px] text-slate-400 block">খরচ</span><strong class="text-xs md:text-sm text-rose-400">${formatMoney(spent)}</strong></div>
+              <div><span class="text-[10px] text-slate-400 block">বাকি আছে</span><strong class="text-xs md:text-sm ${remain >= 0 ? "text-emerald-400" : "text-rose-400"}">${formatMoney(remain)}</strong></div>
+            </div>
+
+            <div class="h-1.5 bg-slate-900 rounded-full overflow-hidden">
+              <div class="h-full ${remain >= 0 ? "bg-blue-500" : "bg-rose-500"} rounded-full" style="width: ${pct}%"></div>
+            </div>
+
+            ${catSummaryHtml ? `<div class="flex flex-wrap gap-1.5">${catSummaryHtml}</div>` : ""}
+
+            <div class="space-y-1.5 max-h-52 overflow-y-auto">${txHtml}</div>
+          </div>`;
+      }).join("");
+
+      document.getElementById("fundsTotalAmt").textContent = formatMoney(totalFundAmt);
+      document.getElementById("fundsSpentAmt").textContent = formatMoney(totalFundSpent);
+      document.getElementById("fundsRemainAmt").textContent = formatMoney(totalFundAmt - totalFundSpent);
+    }
+
+    function renderBreakdown() {
+      renderCategoryList("expense", "expenseBreakdown", "bg-rose-500");
+      renderCategoryList("income", "incomeBreakdown", "bg-emerald-500");
+
+      // Funds overview in Report tab
+      const funds = state.funds || [];
+      let totFund = 0, totSpent = 0;
+      const fundsBox = document.getElementById("repFundsSummary");
+      if (!funds.length) {
+        document.getElementById("repFundRemainBadge").textContent = "বাকি: ৳0";
+        fundsBox.innerHTML = `<div class="text-xs text-slate-500 py-2">কোনো ব্যাংক/হাতের টাকার খাত নেই।</div>`;
+      } else {
+        fundsBox.innerHTML = funds.slice().reverse().map((f) => {
+          const total = Number(f.amount) || 0;
+          const spent = state.transactions.filter((t) => t.fundId === f.id && t.type === "expense").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          const remain = total - spent;
+          totFund += total;
+          totSpent += spent;
+          return `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-medium text-slate-200 truncate">${escapeHtml(f.name)}</div>
+                <div class="text-[11px] text-slate-400">তোলা: ${formatMoney(total)} • খরচ: <span class="text-rose-400">${formatMoney(spent)}</span></div>
+              </div>
+              <span class="font-semibold shrink-0 ${remain >= 0 ? "text-emerald-400" : "text-rose-400"}">বাকি: ${formatMoney(remain)}</span>
+            </div>`;
+        }).join("");
+        document.getElementById("repFundRemainBadge").textContent = `মোট বাকি: ${formatMoney(totFund - totSpent)}`;
+      }
+
+      // Todo overview in Report tab
+      const periodTodos = state.todos.filter((t) => matchesPeriod(t.date));
+      const doneCnt = periodTodos.filter((t) => t.done).length;
+      const pendCnt = periodTodos.length - doneCnt;
+      const pctTodo = periodTodos.length > 0 ? Math.round((doneCnt / periodTodos.length) * 100) : 0;
+      document.getElementById("repTodoPctBadge").textContent = `${pctTodo}% সম্পন্ন`;
+      document.getElementById("repTodoSummary").innerHTML = `
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5"><span class="text-[10px] text-slate-400 block">মোট কাজ</span><strong class="text-sm text-slate-100">${periodTodos.length}</strong></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5"><span class="text-[10px] text-slate-400 block">বাকি আছে</span><strong class="text-sm text-amber-400">${pendCnt}</strong></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5"><span class="text-[10px] text-slate-400 block">সম্পন্ন</span><strong class="text-sm text-emerald-400">${doneCnt}</strong></div>
+        </div>
+        <div class="h-2 bg-slate-950 rounded-full overflow-hidden">
+          <div class="h-full bg-emerald-500 rounded-full" style="width: ${pctTodo}%"></div>
+        </div>`;
+    }
+
+    function getPeriodLabel() {
+      if (currentPeriod === "all") return "সর্বমোট (All Time)";
+      if (currentPeriod === "range") {
+        const s = document.getElementById("rangeStart").value || "...";
+        const e = document.getElementById("rangeEnd").value || "...";
+        return `${s} থেকে ${e}`;
+      }
+      return getSelectedAnchor();
+    }
+
     window.deleteTodo = function (id) {
       state.todos = state.todos.filter((t) => t.id !== id);
       saveLocalState();
       renderAll();
     };
 
-    window.deleteMeal = function (id) {
-      state.meals = state.meals.filter((m) => m.id !== id);
-      saveLocalState();
-      renderAll();
-    };
-
-    function populateCategories() {
+    function populateCategories(selectedId = "") {
       const type = document.getElementById("txType").value;
-      document.getElementById("txCategory").innerHTML = CATEGORIES[type]
-        .map((c) => `<option value="${c.id}">${c.label}</option>`)
+      const select = document.getElementById("txCategory");
+      const list = getAllCategories(type);
+      select.innerHTML = list
+        .map((c) => `<option value="${c.id}">${escapeHtml(c.label)}</option>`)
         .join("");
+      if (selectedId && list.some((c) => c.id === selectedId)) {
+        select.value = selectedId;
+      }
     }
 
     function populateYearPicker() {
@@ -1193,8 +1627,9 @@
       withSkeleton(renderAll);
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabName, animate = true) {
       currentTab = tabName;
+      sessionStorage.setItem(ACTIVE_TAB_KEY, tabName);
 
       // Update Desktop nav
       document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -1212,7 +1647,13 @@
           : "nav-btn-mobile py-2.5 flex flex-col items-center justify-center gap-1 text-slate-400 font-normal";
       });
 
-      withSkeleton(renderAll);
+      if (animate) {
+        withSkeleton(renderAll);
+      } else {
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+        renderAll();
+      }
     }
 
     function openSettings() {
@@ -1227,6 +1668,14 @@
 
     function closeSettings() {
       document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function closeAddTx() {
+      document.getElementById("addTxModal").classList.add("hidden");
+    }
+
+    function closeAddFund() {
+      document.getElementById("addFundModal").classList.add("hidden");
     }
 
     async function unlockWithPin(pin, isAutoRestore = false) {
@@ -1299,6 +1748,8 @@
       });
 
       document.getElementById("lockBtn").addEventListener("click", lockPanel);
+      document.getElementById("mobileLogoutBtn").addEventListener("click", lockPanel);
+      document.getElementById("mobileSettingsBtn").addEventListener("click", openSettings);
 
       document.getElementById("editTxType").addEventListener("change", () => populateEditCategories());
       document.getElementById("closeEditTxBtn").addEventListener("click", closeEditTx);
@@ -1319,6 +1770,7 @@
         tx.type = document.getElementById("editTxType").value;
         tx.amount = Number(document.getElementById("editTxAmount").value);
         tx.category = document.getElementById("editTxCategory").value;
+        tx.fundId = document.getElementById("editTxFund").value || "";
         tx.date = document.getElementById("editTxDate").value;
         tx.note = document.getElementById("editTxNote").value.trim();
         saveLocalState();
@@ -1335,7 +1787,7 @@
       document.getElementById("rangeEnd").value = today;
       document.getElementById("txDate").value = today;
       document.getElementById("todoDate").value = today;
-      document.getElementById("mealDate").value = today;
+      document.getElementById("fundDate").value = today;
 
       populateCategories();
       populateYearPicker();
@@ -1363,8 +1815,69 @@
         });
       });
 
-      document.getElementById("txType").addEventListener("change", populateCategories);
+      document.getElementById("txType").addEventListener("change", () => populateCategories());
+      document.getElementById("toggleCustomCatBtn").addEventListener("click", () => {
+        const box = document.getElementById("customCatBox");
+        box.classList.toggle("hidden");
+        if (!box.classList.contains("hidden")) {
+          document.getElementById("customCatInput").focus();
+        }
+      });
+      document.getElementById("saveCustomCatBtn").addEventListener("click", async () => {
+        const input = document.getElementById("customCatInput");
+        const label = input.value.trim();
+        if (!label) return;
+        const type = document.getElementById("txType").value;
+        if (!state.customCategories) state.customCategories = { expense: [], income: [] };
+        const id = "custom_" + Date.now().toString(36);
+        state.customCategories[type].push({ id, label });
+        await saveLocalState();
+        populateCategories(id);
+        input.value = "";
+        document.getElementById("customCatBox").classList.add("hidden");
+        showToast(`নতুন ক্যাটাগরি "${label}" যোগ হয়েছে!`);
+      });
       document.getElementById("txFilterType").addEventListener("change", renderTransactions);
+      document.getElementById("openAddTxModalBtn").addEventListener("click", () => {
+        document.getElementById("addTxModal").classList.remove("hidden");
+      });
+      document.getElementById("closeAddTxBtn").addEventListener("click", closeAddTx);
+      document.getElementById("addTxBackdrop").addEventListener("click", closeAddTx);
+
+      document.getElementById("openAddFundModalBtn").addEventListener("click", () => {
+        document.getElementById("fundModalTitle").textContent = "ব্যাংক থেকে তোলা / নতুন খাত";
+        document.getElementById("editFundId").value = "";
+        document.getElementById("fundName").value = "";
+        document.getElementById("fundAmount").value = "";
+        document.getElementById("fundDate").value = getLocalToday();
+        document.getElementById("addFundModal").classList.remove("hidden");
+      });
+      document.getElementById("closeAddFundBtn").addEventListener("click", closeAddFund);
+      document.getElementById("addFundBackdrop").addEventListener("click", closeAddFund);
+
+      document.getElementById("fundForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!Array.isArray(state.funds)) state.funds = [];
+        const editId = document.getElementById("editFundId").value;
+        const name = document.getElementById("fundName").value.trim();
+        const amount = Number(document.getElementById("fundAmount").value);
+        const date = document.getElementById("fundDate").value;
+
+        if (editId) {
+          const f = state.funds.find((x) => x.id === editId);
+          if (f) { f.name = name; f.amount = amount; f.date = date; }
+        } else {
+          state.funds.push({ id: "fund_" + Date.now().toString(36), name, amount, date });
+        }
+        await saveLocalState();
+        renderAll();
+        document.getElementById("editFundId").value = "";
+        document.getElementById("fundName").value = "";
+        document.getElementById("fundAmount").value = "";
+        closeAddFund();
+        showToast(editId ? "খাত আপডেট হয়েছে!" : "নতুন খাত যোগ হয়েছে!");
+      });
+
       document.getElementById("financeForm").addEventListener("submit", (e) => {
         e.preventDefault();
         state.transactions.push({
@@ -1372,6 +1885,7 @@
           type: document.getElementById("txType").value,
           amount: Number(document.getElementById("txAmount").value),
           category: document.getElementById("txCategory").value,
+          fundId: document.getElementById("txFund").value || "",
           date: document.getElementById("txDate").value,
           note: document.getElementById("txNote").value.trim(),
         });
@@ -1380,6 +1894,7 @@
         renderAll();
         document.getElementById("txAmount").value = "";
         document.getElementById("txNote").value = "";
+        closeAddTx();
         showToast("হিসাব যোগ করা হয়েছে!");
       });
 
@@ -1400,20 +1915,13 @@
         showToast("Todo যোগ করা হয়েছে!");
       });
 
-      document.getElementById("mealForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        state.meals.push({
-          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-          member: document.getElementById("mealMember").value.trim() || "আমি",
-          date: document.getElementById("mealDate").value,
-          breakfast: Number(document.getElementById("mealBreakfast").value) || 0,
-          lunch: Number(document.getElementById("mealLunch").value) || 0,
-          dinner: Number(document.getElementById("mealDinner").value) || 0,
-        });
-        saveLocalState();
-        renderAll();
-        showToast("মিল সেভ করা হয়েছে!");
+      document.getElementById("prevHisabInput").addEventListener("input", async (e) => {
+        state.previousHisab = Number(e.target.value) || 0;
+        renderSummary();
+        renderTransactions();
+        await saveLocalState();
       });
+      document.getElementById("printPdfBtn").addEventListener("click", () => printPdfReport());
 
       document.getElementById("openSettingsBtn").addEventListener("click", openSettings);
       document.getElementById("syncStatusBtn").addEventListener("click", openSettings);
@@ -1481,7 +1989,12 @@
         reader.readAsText(file);
       });
 
-      renderAll();
+      const savedTab = sessionStorage.getItem(ACTIVE_TAB_KEY);
+      if (savedTab && document.getElementById(`tab-${savedTab}`)) {
+        switchTab(savedTab, false);
+      } else {
+        renderAll();
+      }
       if (isGhConfigured()) pullFromGitHub(true);
       else setSyncBadge("local", "Local Only");
     }
