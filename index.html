@@ -277,7 +277,7 @@
             </button>
           </div>
         </div>
-        <div id="txList" class="space-y-2 md:max-h-[480px] md:overflow-y-auto md:pr-1"></div>
+        <div id="txList" class="space-y-2"></div>
       </section>
     </main>
 
@@ -341,7 +341,7 @@
           </div>
         </div>
         <p id="duesBorrowSummary" class="text-[11px] text-slate-400 mb-3 empty:hidden"></p>
-        <div id="duesList" class="space-y-2.5 md:max-h-[540px] md:overflow-y-auto md:pr-1"></div>
+        <div id="duesList" class="space-y-2.5"></div>
       </section>
     </main>
 
@@ -397,7 +397,7 @@
             <option value="completed">সম্পন্ন</option>
           </select>
         </div>
-        <div id="todoList" class="space-y-2 md:max-h-[480px] md:overflow-y-auto md:pr-1"></div>
+        <div id="todoList" class="space-y-2"></div>
       </section>
       </div>
     </main>
@@ -1186,9 +1186,9 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(encryptedPayload));
       if (markDirty && isGhConfigured()) {
         setSyncBadge("pending", "Unsaved");
-        if (ghConfig.autoSync) {
+        if (ghConfig.autoSync !== false) {
           clearTimeout(syncTimer);
-          syncTimer = setTimeout(() => pushToGitHub(true), 2000);
+          syncTimer = setTimeout(() => pushToGitHub(true), 800);
         }
       }
     }
@@ -2095,11 +2095,10 @@
         const returns = (d.returns || []).slice().sort((a, b) => b.date.localeCompare(a.date));
         const back = returns.reduce((s, r) => s + (Number(r.amount) || 0), 0);
         const remain = Math.max(0, total - back);
-        const pct = total > 0 ? Math.min(100, Math.round((back / total) * 100)) : 0;
 
         const retHtml = returns.length
-          ? returns.map((r) => `
-              <div class="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-lg bg-slate-900/70 border border-slate-800/70">
+          ? `<div class="space-y-1 pt-2 border-t border-slate-800/60">${returns.map((r) => `
+              <div class="flex items-center justify-between gap-2 text-xs py-1 px-2.5 rounded-lg bg-slate-900/70 border border-slate-800/70">
                 <div class="min-w-0 flex-1">
                   <span class="text-slate-200">${escapeHtml(r.note || (isDena ? "পরিশোধ" : "ব্যাক পাওয়া"))}</span>
                   <span class="text-[11px] text-slate-400 ml-1.5">${escapeHtml(r.date)}</span>
@@ -2108,11 +2107,13 @@
                   <span class="text-emerald-400 font-semibold">+${formatMoney(r.amount)}</span>
                   <button type="button" onclick="deleteDueReturn('${escapeHtml(d.id)}', '${escapeHtml(r.id)}')" class="w-6 h-6 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 inline-flex items-center justify-center transition"><i data-lucide="x" class="w-3 h-3"></i></button>
                 </div>
-              </div>`).join("")
-          : `<div class="text-[11px] text-slate-500 pt-1">এখনো কোনো টাকা ${isDena ? "পরিশোধ" : "ব্যাক"} হয়নি।</div>`;
+              </div>`).join("")}</div>`
+          : "";
+
+        const summaryLine = `${isDena ? "নিয়েছি" : "দিয়েছি"}: <span class="text-slate-300">${formatMoney(total)}</span> • ${isDena ? "পরিশোধ" : "ব্যাক"}: <span class="text-emerald-400">${formatMoney(back)}</span> • ${isDena ? "বাকি দেব" : "পাব"}: <span class="${remain > 0 ? "text-amber-400" : "text-emerald-400"} font-medium">${formatMoney(remain)}</span>`;
 
         return `
-          <div class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
@@ -2120,8 +2121,9 @@
                   <span class="text-[10px] px-2 py-0.5 rounded-full border shrink-0 ${isDena ? "bg-rose-500/15 text-rose-300 border-rose-500/30" : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"}">${isDena ? "দেনা (দেব)" : "পাওনা (পাব)"}</span>
                 </div>
                 <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(d.date)}${d.note ? ` • ${escapeHtml(d.note)}` : ""}${d.affectSavings === false ? ` • <span class="text-slate-500">(পূর্বের হিসাব — সঞ্চয় অপরিবর্তিত)</span>` : ""}</div>
+                <div class="text-[11px] text-slate-400 mt-1">${summaryLine}</div>
               </div>
-              <div class="flex items-center justify-between sm:justify-end gap-1.5 pt-2 border-t border-slate-800/60 sm:border-t-0 sm:pt-0 shrink-0">
+              <div class="flex items-center justify-between sm:justify-end gap-2 pt-2 border-t border-slate-800/60 sm:border-t-0 sm:pt-0 shrink-0">
                 ${remain > 0 ? `<button type="button" onclick="openDueReturnModal('${escapeHtml(d.id)}')" class="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white transition">+ ${isDena ? "পরিশোধ" : "ব্যাক পাইছি"}</button>` : `<span class="text-[11px] px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-medium">Cleared</span>`}
                 <div class="flex items-center gap-1.5">
                   <button type="button" onclick="openEditDue('${escapeHtml(d.id)}')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
@@ -2129,18 +2131,7 @@
                 </div>
               </div>
             </div>
-
-            <div class="grid grid-cols-3 gap-2 text-center bg-slate-900 rounded-xl p-2.5">
-              <div><span class="text-[10px] text-slate-400 block">${isDena ? "নিয়েছি" : "দিয়েছি"}</span><strong class="text-xs md:text-sm text-slate-200">${formatMoney(total)}</strong></div>
-              <div><span class="text-[10px] text-slate-400 block">${isDena ? "পরিশোধ" : "ব্যাক পাইছি"}</span><strong class="text-xs md:text-sm text-emerald-400">${formatMoney(back)}</strong></div>
-              <div><span class="text-[10px] text-slate-400 block">${isDena ? "বাকি দেব" : "কত পাব"}</span><strong class="text-xs md:text-sm ${remain > 0 ? "text-amber-400" : "text-emerald-400"}">${formatMoney(remain)}</strong></div>
-            </div>
-
-            <div class="h-1.5 bg-slate-900 rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-500 rounded-full" style="width: ${pct}%"></div>
-            </div>
-
-            <div class="space-y-1.5 max-h-44 overflow-y-auto">${retHtml}</div>
+            ${retHtml}
           </div>`;
       }).join("") + loadMoreDuesHtml;
     }
@@ -2634,6 +2625,7 @@
           state.dues.push({ id: nextId("dues"), type, person, amount, date, note, affectSavings, returns: [] });
         }
         await saveLocalState();
+        populateYearPicker();
         renderAll();
         closeAddDue();
         showToast(editId ? "দেনা-পাওনা আপডেট হয়েছে!" : "দেনা-পাওনা যোগ হয়েছে!");
@@ -2656,6 +2648,7 @@
           affectSavings: document.getElementById("dueReturnAffectSavings").checked,
         });
         await saveLocalState();
+        populateYearPicker();
         renderAll();
         closeDueReturn();
         showToast("ব্যাক / পরিশোধ সেভ হয়েছে!");
@@ -2687,6 +2680,7 @@
           state.funds.push({ id: nextId("funds"), name, amount, date });
         }
         await saveLocalState();
+        populateYearPicker();
         renderAll();
         document.getElementById("editFundId").value = "";
         document.getElementById("fundName").value = "";
